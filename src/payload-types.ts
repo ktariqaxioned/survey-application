@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    surveys: Survey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,6 +79,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    surveys: SurveysSelect<false> | SurveysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -167,6 +169,36 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "surveys".
+ */
+export interface Survey {
+  id: number;
+  title: string;
+  description?: string | null;
+  questions?:
+    | {
+        prompt: string;
+        type: 'text' | 'textarea' | 'select' | 'multiselect';
+        options?:
+          | {
+              label: string;
+              id?: string | null;
+            }[]
+          | null;
+        required?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'draft' | 'published' | 'closed';
+  startsAt: string;
+  endsAt: string;
+  creator: number | User;
+  allowDuplicateSubmissions?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -196,6 +228,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'surveys';
+        value: number | Survey;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -282,6 +318,35 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "surveys_select".
+ */
+export interface SurveysSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  questions?:
+    | T
+    | {
+        prompt?: T;
+        type?: T;
+        options?:
+          | T
+          | {
+              label?: T;
+              id?: T;
+            };
+        required?: T;
+        id?: T;
+      };
+  status?: T;
+  startsAt?: T;
+  endsAt?: T;
+  creator?: T;
+  allowDuplicateSubmissions?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
