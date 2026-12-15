@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     surveys: Survey;
+    submissions: Submission;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +81,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     surveys: SurveysSelect<false> | SurveysSelect<true>;
+    submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -199,6 +201,31 @@ export interface Survey {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submissions".
+ */
+export interface Submission {
+  id: number;
+  survey: number | Survey;
+  user: number | User;
+  answers: {
+    question: string;
+    prompt: string;
+    type: 'text' | 'textarea' | 'select' | 'multiselect';
+    value:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    id?: string | null;
+  }[];
+  submittedAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -232,6 +259,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'surveys';
         value: number | Survey;
+      } | null)
+    | ({
+        relationTo: 'submissions';
+        value: number | Submission;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -347,6 +378,24 @@ export interface SurveysSelect<T extends boolean = true> {
   allowDuplicateSubmissions?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submissions_select".
+ */
+export interface SubmissionsSelect<T extends boolean = true> {
+  survey?: T;
+  user?: T;
+  answers?:
+    | T
+    | {
+        question?: T;
+        prompt?: T;
+        type?: T;
+        value?: T;
+        id?: T;
+      };
+  submittedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
