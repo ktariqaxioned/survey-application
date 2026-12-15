@@ -14,6 +14,13 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    components: {
+      views: {
+        createFirstUser: {
+          Component: './components/AdminSetup#AdminSetup',
+        },
+      },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },
