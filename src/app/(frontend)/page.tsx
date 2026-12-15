@@ -1,13 +1,15 @@
 import Link from 'next/link'
-
-import { PageShell } from '@/components/PageShell'
-import { site } from '@/lib/site'
-
-import { currentUser } from '@/lib/currentUser'
 import { redirect } from 'next/navigation'
 
+import { PageShell } from '@/components/PageShell'
+import { getCurrentUser } from '@/lib/auth/getCurrentUser'
+import { homeForRole } from '@/lib/auth/homeForRole'
+import { site } from '@/lib/site'
+
 export default async function HomePage() {
-  if (await currentUser()) redirect('/dashboard')
+  const user = await getCurrentUser()
+  if (user) redirect(homeForRole(user.role))
+
   return (
     <PageShell>
       <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{site.title}</h1>
@@ -21,9 +23,6 @@ export default async function HomePage() {
       <Link className="ml-6 font-medium text-teal-800 hover:underline" href="/login">
         Log in
       </Link>
-      <a className="mt-8 block w-fit text-sm text-slate-600 underline" href="/admin">
-        Open admin panel
-      </a>
     </PageShell>
   )
 }
