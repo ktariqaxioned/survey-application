@@ -85,7 +85,11 @@ describe('API', () => {
   it('assigns uploads to the uploader and limits access to the owner and admins', async () => {
     const [owner, other, admin] = await Promise.all(
       (['user', 'user', 'admin'] as const).map(async (role) => {
-        const account = await payload.create({ collection: 'users', data: { ...userData(), role } })
+        const account = await payload.create({
+          collection: 'users',
+          data: { ...userData(), role },
+          context: role === 'admin' ? { allowAdminRole: true } : undefined,
+        })
         userIDs.push(account.id)
         return { ...account, collection: 'users' as const }
       }),

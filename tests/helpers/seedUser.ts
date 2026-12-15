@@ -22,10 +22,11 @@ export async function seedTestUser(): Promise<void> {
     },
   })
 
-  // Create fresh test user
+  // Create fresh test admin (trusted Local API + explicit bootstrap context)
   await payload.create({
     collection: 'users',
     data: { ...testUser, name: 'Test Admin', role: 'admin' },
+    context: { allowAdminRole: true },
   })
 }
 

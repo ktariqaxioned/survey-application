@@ -6,9 +6,7 @@ test.describe('Frontend', () => {
 
     await expect(page).toHaveTitle('Survey Application')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Survey Application')
-    await expect(page.getByRole('link', { name: 'Open admin panel' })).toHaveAttribute(
-      'href',
-      '/admin',
-    )
+    await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
   })
 })
