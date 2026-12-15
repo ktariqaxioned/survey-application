@@ -23,6 +23,14 @@ export default async function Dashboard() {
       ],
     },
   })
+  const submissions = await payload.find({
+    collection: 'submissions',
+    user,
+    overrideAccess: false,
+    pagination: false,
+    sort: '-submittedAt',
+    depth: 1,
+  })
 
   return (
     <>
@@ -51,6 +59,30 @@ export default async function Dashboard() {
               </Link>
             </li>
           ))}
+        </ul>
+      )}
+      <h2 className="mt-12 text-2xl font-semibold">Your responses</h2>
+      {submissions.docs.length === 0 ? (
+        <p className="mt-4 text-slate-600">Your submitted surveys will appear here.</p>
+      ) : (
+        <ul className="mt-5 grid gap-3">
+          {submissions.docs.map((submission) => {
+            const survey = typeof submission.survey === 'object' ? submission.survey : undefined
+            return (
+              <li key={submission.id} className="rounded-xl border border-slate-200 bg-white p-5">
+                <h3 className="font-semibold">{survey?.title ?? 'Survey response'}</h3>
+                <p className="mt-2 text-sm text-slate-500">
+                  Submitted {new Date(submission.submittedAt).toLocaleString()}
+                </p>
+                <Link
+                  href={`/submissions/${submission.id}`}
+                  className="mt-3 inline-flex font-medium text-teal-800 hover:underline"
+                >
+                  View response
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </>
