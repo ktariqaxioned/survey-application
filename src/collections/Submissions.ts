@@ -201,4 +201,5 @@ export const Submissions: CollectionConfig = {
     },
   ],
   timestamps: false,
+  versions: false,
 }
