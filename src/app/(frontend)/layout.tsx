@@ -1,19 +1,18 @@
-import React from 'react'
-import './styles.css'
+import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
 
-export const metadata = {
-  description: 'A blank template using Payload in a Next.js app.',
-  title: 'Payload Blank Template',
+import { site } from '@/lib/site'
+import './globals.css'
+
+export const metadata: Metadata = {
+  title: site.title,
+  description: site.description,
 }
 
-export default async function RootLayout(props: { children: React.ReactNode }) {
-  const { children } = props
-
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <main>{children}</main>
-      </body>
+      <body className="bg-slate-50 text-slate-950 antialiased">{children}</body>
     </html>
   )
 }
