@@ -55,7 +55,21 @@ const validateSubmission: CollectionBeforeChangeHook = async ({ data, operation,
     }
     seen.add(answer.question)
 
-    const values = Array.isArray(answer.value) ? answer.value : [answer.value]
+    let answerValue: string | string[] = answer.value
+    if (question.type === 'multiselect' && typeof answerValue === 'string') {
+      try {
+        const parsed: unknown = JSON.parse(answerValue)
+        answerValue =
+          Array.isArray(parsed) &&
+          parsed.every((value): value is string => typeof value === 'string')
+            ? parsed
+            : answerValue
+      } catch {
+        // Invalid serialized values are rejected by the option validation below.
+      }
+    }
+
+    const values = Array.isArray(answerValue) ? answerValue : [answerValue]
     const nonEmpty =
       values.every((value) => typeof value === 'string') &&
       values.some((value) => value.trim().length > 0)
@@ -72,14 +86,14 @@ const validateSubmission: CollectionBeforeChangeHook = async ({ data, operation,
     }
 
     if (question.type === 'text' || question.type === 'textarea') {
-      if (typeof answer.value !== 'string') throw new APIError('Enter text for this question.', 400)
+      if (typeof answerValue !== 'string') throw new APIError('Enter text for this question.', 400)
     } else {
-      const selected = Array.isArray(answer.value) ? answer.value : [answer.value]
+      const selected = Array.isArray(answerValue) ? answerValue : [answerValue]
       const options = question.options?.map(({ label }) => label) ?? []
       if (
         (question.type === 'select' && selected.length !== 1) ||
         selected.some((value) => typeof value !== 'string' || !options.includes(value)) ||
-        (question.type === 'multiselect' && !Array.isArray(answer.value))
+        (question.type === 'multiselect' && !Array.isArray(answerValue))
       ) {
         throw new APIError('Select valid options for this question.', 400)
       }
@@ -89,7 +103,7 @@ const validateSubmission: CollectionBeforeChangeHook = async ({ data, operation,
       question: answer.question,
       prompt: question.prompt,
       type: question.type,
-      value: Array.isArray(answer.value) ? JSON.stringify(answer.value) : answer.value,
+      value: Array.isArray(answerValue) ? JSON.stringify(answerValue) : answerValue,
     }
   })
 
