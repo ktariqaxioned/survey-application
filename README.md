@@ -31,25 +31,11 @@ Compose waits for Postgres to be healthy before starting the app and uses the `p
 
 ### Set up an administrator
 
-With Postgres running, use the local bootstrap command to create an administrator. Choose a password in your shell so it stays out of the command history.
+Open [the Payload admin panel](http://localhost:3000/admin). On an empty database, Payload displays its first-user form. Submit your name, email, and password to create the initial administrator and sign in.
 
-```sh
-read -rs BOOTSTRAP_ADMIN_PASSWORD
-BOOTSTRAP_ADMIN_EMAIL=admin@example.com BOOTSTRAP_ADMIN_NAME='Site Admin' \
-  BOOTSTRAP_ADMIN_PASSWORD="$BOOTSTRAP_ADMIN_PASSWORD" pnpm payload run scripts/bootstrap-admin.ts
-unset BOOTSTRAP_ADMIN_PASSWORD
-```
+After initial setup, administrators can create more administrators in Users by selecting the admin role. Public registration at `/register` continues to create regular users.
 
-For an existing account, set only `BOOTSTRAP_ADMIN_EMAIL` and run the command. It grants the admin role using the account's current password. Accounts from before the role field was added start with the user role.
-
-For a Docker-only setup, export the bootstrap variables above and run the command inside the app container.
-
-```sh
-docker compose exec -e BOOTSTRAP_ADMIN_EMAIL -e BOOTSTRAP_ADMIN_NAME -e BOOTSTRAP_ADMIN_PASSWORD \
-  payload pnpm payload run scripts/bootstrap-admin.ts
-```
-
-Sign in at [the Payload admin panel](http://localhost:3000/admin). Public registration uses `POST /api/users` with a name, email, and password. Regular users can read and update their own accounts and manage their own uploads.
+If accounts already exist, sign in with an existing administrator. The local `scripts/bootstrap-admin.ts` command can promote an existing account when administrator recovery is needed.
 
 ## Source layout
 

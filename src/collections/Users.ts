@@ -1,4 +1,9 @@
-import type { CollectionConfig } from 'payload'
+import {
+  addDataAndFileToRequest,
+  generatePayloadCookie,
+  registerFirstUserOperation,
+  type CollectionConfig,
+} from 'payload'
 
 import { adminOrSelf, isAdmin } from '../access/accounts'
 
@@ -20,9 +25,29 @@ export const Users: CollectionConfig = {
     {
       path: '/first-register',
       method: 'post',
-      // Payload's default handler bypasses field access when it creates the first account.
-      handler: () =>
-        Response.json({ message: 'Use the local admin bootstrap command.' }, { status: 403 }),
+      handler: async (req) => {
+        await addDataAndFileToRequest(req)
+        const collection = req.payload.collections.users
+        const result = await registerFirstUserOperation({
+          collection,
+          req,
+          data: {
+            name: req.data?.name,
+            email: req.data?.email,
+            password: req.data?.password,
+            role: 'admin',
+          },
+        })
+        if (!result.token) {
+          return Response.json({ message: 'Account created. Please sign in.' })
+        }
+        const cookie = generatePayloadCookie({
+          collectionAuthConfig: collection.config.auth,
+          cookiePrefix: req.payload.config.cookiePrefix,
+          token: result.token,
+        })
+        return Response.json(result, { headers: { 'Set-Cookie': cookie } })
+      },
     },
   ],
   fields: [
