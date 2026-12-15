@@ -211,15 +211,7 @@ export interface Submission {
     question: string;
     prompt: string;
     type: 'text' | 'textarea' | 'select' | 'multiselect';
-    value:
-      | {
-          [k: string]: unknown;
-        }
-      | unknown[]
-      | string
-      | number
-      | boolean
-      | null;
+    value: string;
     id?: string | null;
   }[];
   submittedAt: string;

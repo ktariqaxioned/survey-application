@@ -46,13 +46,24 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
           >
             <dt className="font-semibold">{answer.prompt}</dt>
             <dd className="mt-2 whitespace-pre-wrap text-slate-700">
-              {Array.isArray(answer.value)
-                ? answer.value.map(String).join(', ') || 'No answer'
-                : answer.value == null || answer.value === ''
-                  ? 'No answer'
-                  : typeof answer.value === 'object'
-                    ? JSON.stringify(answer.value)
-                    : String(answer.value)}
+              {answer.type === 'multiselect' && typeof answer.value === 'string'
+                ? (() => {
+                    try {
+                      const values: unknown = JSON.parse(answer.value)
+                      return Array.isArray(values)
+                        ? values.map(String).join(', ') || 'No answer'
+                        : answer.value
+                    } catch {
+                      return answer.value
+                    }
+                  })()
+                : Array.isArray(answer.value)
+                  ? answer.value.map(String).join(', ') || 'No answer'
+                  : answer.value == null || answer.value === ''
+                    ? 'No answer'
+                    : typeof answer.value === 'object'
+                      ? JSON.stringify(answer.value)
+                      : String(answer.value)}
             </dd>
           </div>
         ))}

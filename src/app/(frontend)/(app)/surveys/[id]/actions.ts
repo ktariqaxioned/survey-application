@@ -29,7 +29,8 @@ export async function submitSurvey(
         question: question.id ?? '',
         prompt: question.prompt,
         type: question.type,
-        value: question.type === 'multiselect' ? raw.map(String) : String(raw[0] ?? ''),
+        value:
+          question.type === 'multiselect' ? JSON.stringify(raw.map(String)) : String(raw[0] ?? ''),
       }
     }) ?? []
 

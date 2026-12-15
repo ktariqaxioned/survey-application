@@ -15,6 +15,11 @@ export default async function ManagePage() {
       </p>
       <ul className="mt-8 space-y-3">
         <li>
+          <Link href="/manage/surveys" className="font-medium text-teal-800 hover:underline">
+            Survey tools
+          </Link>
+        </li>
+        <li>
           <Link href="/manage/admins" className="font-medium text-teal-800 hover:underline">
             Admin management
           </Link>

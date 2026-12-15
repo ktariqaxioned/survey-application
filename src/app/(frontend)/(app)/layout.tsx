@@ -12,6 +12,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <PageShell>
       <nav className="mb-10 flex flex-wrap items-center justify-end gap-6 border-b border-slate-200 pb-5">
+        <Link href="/dashboard" className="font-medium text-teal-800 hover:underline">
+          Survey dashboard
+        </Link>
         {isAdmin ? (
           <>
             <Link href="/manage" className="font-medium text-teal-800 hover:underline">
@@ -24,11 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               Open admin panel
             </a>
           </>
-        ) : (
-          <Link href="/dashboard" className="font-medium text-teal-800 hover:underline">
-            Dashboard
-          </Link>
-        )}
+        ) : null}
         <Logout />
       </nav>
       {children}

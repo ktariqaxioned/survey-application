@@ -1,8 +1,4 @@
-import {
-  APIError,
-  type CollectionBeforeChangeHook,
-  type CollectionConfig,
-} from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
 
 import { isAdmin, isAuthenticated } from '../access/accounts'
 
@@ -19,13 +15,9 @@ type AnswerInput = {
   value: string | string[]
 }
 
-const validateSubmission: CollectionBeforeChangeHook = async ({
-  data,
-  operation,
-  req,
-}) => {
+const validateSubmission: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
   if (operation !== 'create' || !data) return data
-  if (!req.user || !isAuthenticated({ req }) || isAdmin({ req })) {
+  if (!req.user || !isAuthenticated({ req })) {
     throw new APIError('Only signed-in users can submit surveys.', 403)
   }
 
@@ -64,7 +56,8 @@ const validateSubmission: CollectionBeforeChangeHook = async ({
     seen.add(answer.question)
 
     const values = Array.isArray(answer.value) ? answer.value : [answer.value]
-    const nonEmpty = values.every((value) => typeof value === 'string') &&
+    const nonEmpty =
+      values.every((value) => typeof value === 'string') &&
       values.some((value) => value.trim().length > 0)
     if (question.required && !nonEmpty) {
       throw new APIError(`“${question.prompt}” requires an answer.`, 400)
@@ -96,7 +89,7 @@ const validateSubmission: CollectionBeforeChangeHook = async ({
       question: answer.question,
       prompt: question.prompt,
       type: question.type,
-      value: answer.value,
+      value: Array.isArray(answer.value) ? JSON.stringify(answer.value) : answer.value,
     }
   })
 
@@ -110,10 +103,7 @@ const validateSubmission: CollectionBeforeChangeHook = async ({
     const existing = await req.payload.find({
       collection: 'submissions',
       where: {
-        and: [
-          { survey: { equals: survey.id } },
-          { user: { equals: req.user.id } },
-        ],
+        and: [{ survey: { equals: survey.id } }, { user: { equals: req.user.id } }],
       },
       limit: 1,
       overrideAccess: true,
@@ -138,8 +128,7 @@ export const Submissions: CollectionConfig = {
   access: {
     admin: isAdmin,
     create: isAuthenticated,
-    read: ({ req }) =>
-      isAdmin({ req }) ? true : { user: { equals: req.user?.id } },
+    read: ({ req }) => (isAdmin({ req }) ? true : { user: { equals: req.user?.id } }),
     update: () => false,
     delete: isAdmin,
   },
@@ -187,7 +176,7 @@ export const Submissions: CollectionConfig = {
         },
         {
           name: 'value',
-          type: 'json',
+          type: 'textarea',
           required: true,
         },
       ],
