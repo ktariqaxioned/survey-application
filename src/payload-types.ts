@@ -123,7 +123,7 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
-  name?: string | null;
+  name: string;
   role: 'user' | 'admin';
   updatedAt: string;
   createdAt: string;
