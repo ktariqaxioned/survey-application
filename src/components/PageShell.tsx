@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
 
 export function PageShell({ children }: { children: ReactNode }) {
-  return <main className="mx-auto max-w-4xl px-6 py-16 sm:px-12 sm:py-24">{children}</main>
+  return <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">{children}</main>
 }

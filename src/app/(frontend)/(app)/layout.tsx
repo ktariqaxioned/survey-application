@@ -10,7 +10,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <SiteHeader isAdmin={user.role === 'admin'} isSignedIn title={site.title} />
+      <SiteHeader
+        isAdmin={user.role === 'admin'}
+        isSignedIn
+        title={site.title}
+        userEmail={user.email}
+        userName={user.name}
+      />
       <PageShell>{children}</PageShell>
     </>
   )

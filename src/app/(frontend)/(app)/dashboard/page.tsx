@@ -3,6 +3,7 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 
 import { requireUser } from '@/lib/auth/requireUser'
+import { SurveyFilters } from './SurveyFilters'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -34,42 +35,21 @@ export default async function Dashboard() {
 
   return (
     <>
-      <h1 className="break-words text-4xl font-semibold tracking-tight">
-        Welcome, {user.name || user.email}
-      </h1>
-      <p className="mt-3 break-words text-slate-600">{user.email}</p>
-      <h2 className="mt-12 text-2xl font-semibold">Available surveys</h2>
-      {surveys.docs.length === 0 ? (
-        <p className="mt-4 text-slate-600">There are no open surveys right now.</p>
-      ) : (
-        <ul className="mt-5 grid gap-4">
-          {surveys.docs.map((survey) => (
-            <li key={survey.id} className="rounded-xl border border-slate-200 bg-white p-5">
-              <h3 className="text-lg font-semibold">{survey.title}</h3>
-              {survey.description && <p className="mt-2 text-slate-600">{survey.description}</p>}
-              <p className="mt-3 text-sm text-slate-500">
-                {survey.questions?.length ?? 0} questions · closes{' '}
-                {new Date(survey.endsAt).toLocaleDateString()}
-              </p>
-              <Link
-                href={`/surveys/${survey.id}`}
-                className="mt-4 inline-flex rounded-lg bg-teal-800 px-4 py-2 font-medium text-white hover:bg-teal-950"
-              >
-                Take survey
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h2 className="mt-12 text-2xl font-semibold">Your responses</h2>
+      <SurveyFilters
+        surveys={surveys.docs}
+        completedSurveyIDs={submissions.docs.map((submission) =>
+          typeof submission.survey === 'number' ? submission.survey : submission.survey.id,
+        )}
+      />
+      <h2 className="mt-8 border-t border-slate-200 pt-6 text-2xl font-semibold">Your responses</h2>
       {submissions.docs.length === 0 ? (
         <p className="mt-4 text-slate-600">Your submitted surveys will appear here.</p>
       ) : (
-        <ul className="mt-5 grid gap-3">
+        <ul className="mt-4 grid gap-3">
           {submissions.docs.map((submission) => {
             const survey = typeof submission.survey === 'object' ? submission.survey : undefined
             return (
-              <li key={submission.id} className="rounded-xl border border-slate-200 bg-white p-5">
+              <li key={submission.id} className="rounded-xl border border-slate-200 bg-white p-4">
                 <h3 className="font-semibold">{survey?.title ?? 'Survey response'}</h3>
                 <p className="mt-2 text-sm text-slate-500">
                   Submitted {new Date(submission.submittedAt).toLocaleString()}

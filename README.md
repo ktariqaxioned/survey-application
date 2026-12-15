@@ -35,12 +35,11 @@ This app uses Payload authentication with two roles: `admin` and `user`. Public 
 
 Routes:
 
-| Route | Access |
-| --- | --- |
-| `/login`, `/register` | Public |
-| `/dashboard` | Authenticated `user` |
-| `/manage`, `/manage/admins`, `/manage/admins/create` | Authenticated `admin` |
-| `/admin` | Authenticated `admin` (Payload admin UI) |
+| Route                 | Access                                   |
+| --------------------- | ---------------------------------------- |
+| `/login`, `/register` | Public                                   |
+| `/dashboard`          | Authenticated `user`                     |
+| `/admin`              | Authenticated `admin` (Payload admin UI) |
 
 ### Create the first administrator (local)
 
@@ -60,7 +59,7 @@ Requirements:
 - Bootstrap runs only when **no** administrator exists.
 - After the first admin is created, the command refuses further use.
 
-Then open [http://localhost:3000/login](http://localhost:3000/login) and sign in. Admins are redirected to `/manage`.
+Then open [http://localhost:3000/login](http://localhost:3000/login) and sign in. Admins are redirected to the Payload admin panel at `/admin`.
 
 ### Create the first administrator (production)
 
@@ -68,15 +67,15 @@ Then open [http://localhost:3000/login](http://localhost:3000/login) and sign in
 2. Deploy the app and ensure the database is reachable.
 3. Run the same `pnpm bootstrap:admin` command on a secure server-side shell (one-off job, SSH session, or CI step with secrets), using production env vars for `DATABASE_URL`, `PAYLOAD_SECRET`, and `BOOTSTRAP_SECRET`.
 4. Confirm login at `/login`, then remove or rotate `BOOTSTRAP_SECRET` from the runtime environment if your ops policy requires it. Bootstrap remains disabled once an admin exists even if the secret is still present.
-5. Use **Admin management** (`/manage/admins`) for any further administrators.
+5. Use the **Users** collection in Payload admin to create any further administrators.
 
 ### Create additional administrators
 
 1. Sign in as an existing administrator.
-2. Open [Admin management](http://localhost:3000/manage/admins) → **Create admin**.
-3. Submit name, email, and password. The server assigns `role: admin`; the client cannot set or escalate roles.
+2. Open [Payload admin](http://localhost:3000/admin) → **Users** → **Create New**.
+3. Set name, email, password, and the administrator role. Only existing admins can assign or change account roles.
 
-Normal users never see admin management links and are redirected away from `/manage`.
+Normal users never see admin management links and are redirected away from admin-only routes.
 
 ### Public user registration
 

@@ -3,25 +3,25 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { Logout } from '@/components/Logout'
+import { AccountMenu } from '@/components/AccountMenu'
 
 type SiteHeaderProps = {
   isAdmin: boolean
   isSignedIn: boolean
   title: string
+  userEmail?: string
+  userName?: string | null
 }
 
 const linkClass =
   'rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700'
 
-export function SiteHeader({ isAdmin, isSignedIn, title }: SiteHeaderProps) {
+export function SiteHeader({ isAdmin, isSignedIn, title, userEmail, userName }: SiteHeaderProps) {
   const pathname = usePathname()
 
   const navClass = (href: string) => {
     const isCurrentPage = pathname === href
-    const isManageSection = href === '/manage' && pathname.startsWith('/manage/surveys')
-    const isCurrentSection = isCurrentPage || isManageSection
-    return `${linkClass} ${isCurrentSection ? 'bg-teal-50 text-teal-900' : ''}`
+    return `${linkClass} ${isCurrentPage ? 'bg-teal-50 text-teal-900' : ''}`
   }
 
   return (
@@ -46,18 +46,16 @@ export function SiteHeader({ isAdmin, isSignedIn, title }: SiteHeaderProps) {
             </Link>
             {isAdmin ? (
               <>
-                <Link href="/manage" className={navClass('/manage')}>
-                  Manage
-                </Link>
-                <Link href="/manage/admins" className={navClass('/manage/admins')}>
-                  Admin management
-                </Link>
                 <Link href="/admin" className={linkClass}>
                   Payload admin
                 </Link>
               </>
             ) : null}
-            <Logout />
+            <AccountMenu
+              email={userEmail ?? ''}
+              isAdmin={isAdmin}
+              name={userName || userEmail || 'Account'}
+            />
           </nav>
         ) : null}
       </div>
