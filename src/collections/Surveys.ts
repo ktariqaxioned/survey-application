@@ -24,6 +24,9 @@ export const Surveys: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'status', 'startsAt', 'endsAt', 'allowDuplicateSubmissions'],
     group: 'Surveys',
+    components: {
+      listMenuItems: ['@/components/SurveyAdminTools#SurveyAdminTools'],
+    },
   },
   access: {
     admin: isAdmin,
