@@ -25,7 +25,9 @@ export async function rescoreKTL(req: PayloadRequest, ktlID: number) {
     id: ktlID,
     data: {
       currentResult: result,
-      profileStatus: result.needsUpdate ? 'needs-update' : 'submitted',
+      // Keep an explicit Needs update flag until the KTL is submitted again.
+      // Rule changes and metadata edits must not silently clear it.
+      profileStatus: result.needsUpdate || ktl.profileStatus === 'needs-update' ? 'needs-update' : 'submitted',
     },
     context: { ktlInternal: true },
     req,

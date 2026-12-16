@@ -7,7 +7,7 @@ import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { relationID } from '@/access/ktl'
 
-export type KTLFormState = { error?: string; fieldErrors?: Record<string, string> }
+export type KTLFormState = { error?: string; message?: string; fieldErrors?: Record<string, string> }
 
 const roles = new Set(['country', 'regional', 'global', 'admin'])
 const value = (data: FormData, key: string) => String(data.get(key) ?? '').trim()
@@ -168,7 +168,9 @@ export async function saveProfileDraft(
         overrideAccess: false,
       })
     revalidatePath('/ktls')
-    return {}
+    revalidatePath(`/ktls/${ktlID}`)
+    revalidatePath(`/ktls/${ktlID}/profile`)
+    return { message: 'Draft saved. Your submitted results remain unchanged until submission.' }
   } catch (error) {
     return {
       error:

@@ -152,8 +152,8 @@ export async function saveScoringAction(input: RuleValues): Promise<Result> {
 
 export async function restoreScoringAction(ruleID: number, expectedCount: number): Promise<Result> {
   try {
-    const { payload } = await adminContext()
-    const rule = await payload.findByID({ collection: 'ktl-scoring-rules', id: ruleID, depth: 0, overrideAccess: false })
+    const { payload, user } = await adminContext()
+    const rule = await payload.findByID({ collection: 'ktl-scoring-rules', id: ruleID, user, depth: 0, overrideAccess: false })
     const currentCount = await impactCount(payload)
     if (currentCount !== expectedCount)
       return { ok: false, message: `The profile count changed from ${expectedCount} to ${currentCount}. Review the impact and try again.` }

@@ -48,6 +48,7 @@ export function ProfileQuestionnaire({
   const [answers, setAnswers] = useState<Record<number, number>>(initialValues)
   const [dirty, setDirty] = useState(false)
   const [notice, setNotice] = useState('')
+  const [missingQuestions, setMissingQuestions] = useState<number[]>([])
   const [saveState, saveAction, saving] = useActionState(saveProfileDraft, {} as KTLFormState)
   const [submitState, submitAction, submitting] = useActionState(
     submitKTLProfile,
@@ -62,6 +63,12 @@ export function ProfileQuestionnaire({
     [questions],
   )
   const answered = questions.filter((question) => answers[question.id] !== undefined).length
+  useEffect(() => {
+    if (saveState.message) {
+      setDirty(false)
+      setNotice(saveState.message)
+    }
+  }, [saveState.message])
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (dirty) {
@@ -92,8 +99,20 @@ export function ProfileQuestionnaire({
         setNotice('')
       }}
       onSubmit={(event) => {
-        if (dirty && !window.confirm('You have unsaved changes. Leave this profile?'))
+        const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null
+        if (submitter?.dataset.submitProfile !== 'true') return
+        const missing = questions.filter((question) => question.required && answers[question.id] === undefined)
+        if (missing.length) {
           event.preventDefault()
+          setMissingQuestions(missing.map((question) => question.id))
+          setTimeout(() => {
+            const first = document.querySelector<HTMLInputElement>(`#question-${missing[0].id} input[type="radio"]`)
+            first?.focus()
+            document.getElementById(`question-${missing[0].id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }, 0)
+        } else {
+          setMissingQuestions([])
+        }
       }}
     >
       <input type="hidden" name="ktl" value={ktlID} />
@@ -115,7 +134,12 @@ export function ProfileQuestionnaire({
           </span>
         </div>
       )}
-      <section className="ktl-progress-card">
+      {missingQuestions.length > 0 && <section className="ktl-alert ktl-alert-error ktl-validation-summary" role="alert" aria-labelledby="ktl-validation-title">
+        <strong id="ktl-validation-title">Complete the required questions before submitting</strong>
+        <span>{missingQuestions.length} required {missingQuestions.length === 1 ? 'answer is' : 'answers are'} missing.</span>
+        <ul>{questions.filter((question) => missingQuestions.includes(question.id)).map((question) => <li key={question.id}><a href={`#question-${question.id}`} onClick={(event) => { event.preventDefault(); document.querySelector<HTMLInputElement>(`#question-${question.id} input[type="radio"]`)?.focus(); document.getElementById(`question-${question.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}>{question.code} · {question.title}</a></li>)}</ul>
+      </section>}
+      <section className="ktl-progress-card" aria-live="polite">
         <div>
           <strong>Assessment progress</strong>
           <span>
@@ -188,18 +212,20 @@ export function ProfileQuestionnaire({
                         name={`question-${question.id}`}
                         value={`${question.id}:${level}`}
                         checked={answers[question.id] === level}
+                        aria-required={Boolean(question.required)}
+                        aria-describedby={question.required && answers[question.id] === undefined ? `required-${question.id}` : undefined}
                         onChange={() =>
-                          setAnswers((previous) => ({ ...previous, [question.id]: level }))
+                          { setAnswers((previous) => ({ ...previous, [question.id]: level })); setMissingQuestions((previous) => previous.filter((id) => id !== question.id)) }
                         }
-                        required={Boolean(question.required)}
                       />
                       <span className="ktl-answer-level">{level}</span>
                       <span className="ktl-answer-copy">{description}</span>
                     </label>
                   ))}
                 </div>
+                {answers[question.id] !== undefined && <input type="hidden" name="answer" value={`${question.id}:${answers[question.id]}`} />}
                 {question.required && answers[question.id] === undefined && (
-                  <span className="ktl-required-note">Required</span>
+                  <span id={`required-${question.id}`} className="ktl-required-note">Required</span>
                 )}
               </fieldset>
             )
@@ -282,6 +308,7 @@ export function ProfileQuestionnaire({
             <button
               className="ktl-button ktl-button-primary"
               formAction={submitAction}
+              data-submit-profile="true"
               disabled={saving || submitting}
             >
               {submitting ? 'Submitting…' : 'Submit profile'} <span aria-hidden="true">→</span>

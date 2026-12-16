@@ -18,6 +18,10 @@ const linkClass =
 
 export function SiteHeader({ isAdmin, isSignedIn, title, userEmail, userName }: SiteHeaderProps) {
   const pathname = usePathname()
+  const displayTitle =
+    pathname.startsWith('/ktls') || pathname.startsWith('/map') || pathname.startsWith('/ktl-admin') || pathname === '/dashboard'
+      ? 'KTL Excellence Hub'
+      : title
 
   const navClass = (href: string) => {
     const isCurrentPage = pathname === href
@@ -37,7 +41,7 @@ export function SiteHeader({ isAdmin, isSignedIn, title, userEmail, userName }: 
           >
             ✓
           </span>
-          <span>{title}</span>
+          <span>{displayTitle}</span>
         </Link>
         {isSignedIn ? (
           <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1 sm:gap-2">
@@ -48,7 +52,7 @@ export function SiteHeader({ isAdmin, isSignedIn, title, userEmail, userName }: 
               Map
             </Link>
             <Link href="/dashboard" className={navClass('/dashboard')}>
-              Surveys
+              Dashboard
             </Link>
             {isAdmin ? (
               <>

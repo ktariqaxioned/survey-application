@@ -1,11 +1,12 @@
 import 'dotenv/config'
-import { randomBytes } from 'node:crypto'
 import { getPayload, type Where } from 'payload'
 import config from '../src/payload.config'
+import { rescoreKTL } from '../src/lib/ktl/rescore'
 
 if (process.env.NODE_ENV === 'production') throw new Error('The KTL seed is development-only.')
 
 const payload = await getPayload({ config })
+const demoPassword = 'KtlDemo!2026'
 const one = async <T>(
   collection:
     | 'users'
@@ -33,7 +34,7 @@ async function seed() {
       data: {
         name: 'Synthetic KTL Seed Admin',
         email,
-        password: randomBytes(32).toString('hex'),
+        password: demoPassword,
         role: 'admin',
         active: true,
       },
@@ -65,6 +66,52 @@ async function seed() {
         })
       ).id
   }
+  const demoUsers = [
+    {
+      email: 'ktl-country@example.test',
+      name: 'Synthetic Country Reviewer',
+      role: 'country',
+      markets: [markets['Demo France']],
+    },
+    {
+      email: 'ktl-regional@example.test',
+      name: 'Synthetic Regional Reviewer',
+      role: 'regional',
+      regions: [regions['Synthetic Europe']],
+    },
+    { email: 'ktl-global@example.test', name: 'Synthetic Global Reviewer', role: 'global' },
+  ] as const
+  for (const fixture of demoUsers) {
+    const existing = await one<{ id: number }>('users', { email: { equals: fixture.email } })
+    const data = { ...fixture, password: demoPassword, active: true }
+    if (existing) {
+      await payload.update({
+        collection: 'users',
+        id: existing.id,
+        data: data as never,
+        user,
+        overrideAccess: true,
+        context: { allowAdminRole: true },
+      })
+    } else {
+      await payload.create({
+        collection: 'users',
+        data: data as never,
+        user,
+        overrideAccess: true,
+        context: { allowAdminRole: true },
+      })
+    }
+  }
+  const existingAdmin = await one<{ id: number }>('users', { email: { equals: email } })
+  if (existingAdmin)
+    await payload.update({
+      collection: 'users',
+      id: existingAdmin.id,
+      data: { password: demoPassword, active: true },
+      user,
+      overrideAccess: true,
+    })
   const specialties = [
     'Plastic Surgeon',
     'Dermatologist',
@@ -442,17 +489,43 @@ async function seed() {
   ] as const
   for (const [key, label, description] of archetypeFixtures) {
     const existing = await one('ktl-archetypes', { key: { equals: key } })
-    if (!existing) await payload.create({ collection: 'ktl-archetypes', user, data: { key, label, description, active: true } })
+    if (!existing)
+      await payload.create({
+        collection: 'ktl-archetypes',
+        user,
+        data: { key, label, description, active: true },
+      })
   }
   const actionFixtures = [
-    ['activate', 'Activate', 'High influence and high advocacy. Engage through GAIN/SKIN activities and nurture the partnership.'],
-    ['engage', 'Engage', 'High influence and lower advocacy. Build a relevant relationship through science or research.'],
-    ['develop', 'Develop', 'Lower influence and high advocacy. Invest against a defined future capability or visibility need.'],
-    ['monitor', 'Monitor', 'Lower influence and lower advocacy. Reassess periodically without major investment.'],
+    [
+      'activate',
+      'Activate',
+      'High influence and high advocacy. Engage through GAIN/SKIN activities and nurture the partnership.',
+    ],
+    [
+      'engage',
+      'Engage',
+      'High influence and lower advocacy. Build a relevant relationship through science or research.',
+    ],
+    [
+      'develop',
+      'Develop',
+      'Lower influence and high advocacy. Invest against a defined future capability or visibility need.',
+    ],
+    [
+      'monitor',
+      'Monitor',
+      'Lower influence and lower advocacy. Reassess periodically without major investment.',
+    ],
   ] as const
   for (const [key, label, description] of actionFixtures) {
     const existing = await one('ktl-actions', { key: { equals: key } })
-    if (!existing) await payload.create({ collection: 'ktl-actions', user, data: { key, label, description, active: true } })
+    if (!existing)
+      await payload.create({
+        collection: 'ktl-actions',
+        user,
+        data: { key, label, description, active: true },
+      })
   }
   const activityFixtures = [
     ['Facilitate a peer learning session', 'trainer', 'both'],
@@ -471,9 +544,21 @@ async function seed() {
         data: { name, archetype, domain, active: true },
       })
   }
-  console.log(
-    'Synthetic KTL seed ready: 7 records, four quadrants, GAIN/SKIN, draft, not started, needs update and competitor flag.',
-  )
+  for (const item of cases) {
+    const ktl = await one<{ id: number }>('ktls', { name: { equals: item.name } })
+    if (!ktl) continue
+    await rescoreKTL({ payload, user } as never, ktl.id)
+    if (item.status === 'needs-update') {
+      await payload.update({
+        collection: 'ktls',
+        id: ktl.id,
+        data: { profileStatus: 'needs-update' },
+        context: { ktlInternal: true },
+        overrideAccess: true,
+      })
+    }
+  }
+  console.log(`Synthetic KTL seed ready: 7 records; demo accounts use password ${demoPassword}.`)
 }
 
 try {
