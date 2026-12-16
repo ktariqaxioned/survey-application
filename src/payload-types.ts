@@ -71,6 +71,16 @@ export interface Config {
     media: Media;
     surveys: Survey;
     submissions: Submission;
+    'ktl-regions': KtlRegion;
+    'ktl-markets': KtlMarket;
+    'ktl-reference-lists': KtlReferenceList;
+    'ktl-activities': KtlActivity;
+    'ktl-questions': KtlQuestion;
+    'ktl-scoring-rules': KtlScoringRule;
+    ktls: Ktl;
+    'ktl-profile-drafts': KtlProfileDraft;
+    'ktl-submissions': KtlSubmission;
+    'ktl-audit-events': KtlAuditEvent;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +92,16 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     surveys: SurveysSelect<false> | SurveysSelect<true>;
     submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
+    'ktl-regions': KtlRegionsSelect<false> | KtlRegionsSelect<true>;
+    'ktl-markets': KtlMarketsSelect<false> | KtlMarketsSelect<true>;
+    'ktl-reference-lists': KtlReferenceListsSelect<false> | KtlReferenceListsSelect<true>;
+    'ktl-activities': KtlActivitiesSelect<false> | KtlActivitiesSelect<true>;
+    'ktl-questions': KtlQuestionsSelect<false> | KtlQuestionsSelect<true>;
+    'ktl-scoring-rules': KtlScoringRulesSelect<false> | KtlScoringRulesSelect<true>;
+    ktls: KtlsSelect<false> | KtlsSelect<true>;
+    'ktl-profile-drafts': KtlProfileDraftsSelect<false> | KtlProfileDraftsSelect<true>;
+    'ktl-submissions': KtlSubmissionsSelect<false> | KtlSubmissionsSelect<true>;
+    'ktl-audit-events': KtlAuditEventsSelect<false> | KtlAuditEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -128,7 +148,11 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'country' | 'regional' | 'global' | 'admin';
+  markets?: (number | KtlMarket)[] | null;
+  regions?: (number | KtlRegion)[] | null;
+  active?: boolean | null;
+  lastSignInAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -148,6 +172,29 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-markets".
+ */
+export interface KtlMarket {
+  id: number;
+  name: string;
+  region: number | KtlRegion;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-regions".
+ */
+export interface KtlRegion {
+  id: number;
+  name: string;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -218,6 +265,205 @@ export interface Submission {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-reference-lists".
+ */
+export interface KtlReferenceList {
+  id: number;
+  kind: 'specialty' | 'competitor' | 'ax' | 'cx' | 'rx';
+  label: string;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-activities".
+ */
+export interface KtlActivity {
+  id: number;
+  name: string;
+  archetype: 'trainer' | 'research' | 'digital' | 'strategy' | 'marketing' | 'business';
+  domain: 'gain' | 'skin' | 'both';
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-questions".
+ */
+export interface KtlQuestion {
+  id: number;
+  code: string;
+  title: string;
+  description?: string | null;
+  helpText?: string | null;
+  section: string;
+  order: number;
+  domain: 'gain' | 'skin' | 'both';
+  required?: boolean | null;
+  active?: boolean | null;
+  answerLevels: {
+    level0: string;
+    level1: string;
+    level2: string;
+    level3: string;
+    level4: string;
+  };
+  scoreGroup: 'influence' | 'advocacy' | 'readiness';
+  archetype: 'trainer' | 'research' | 'digital' | 'strategy' | 'marketing' | 'business';
+  reverseScored?: boolean | null;
+  minimums?: {
+    lt?: number | null;
+    lmt?: number | null;
+    apex?: number | null;
+    edge?: number | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-scoring-rules".
+ */
+export interface KtlScoringRule {
+  id: number;
+  label: string;
+  version: number;
+  influenceThreshold: number;
+  advocacyThreshold: number;
+  readinessNextStage: {
+    lt: number;
+    lmt: number;
+    apex: number;
+  };
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktls".
+ */
+export interface Ktl {
+  id: number;
+  name: string;
+  specialty: number | KtlReferenceList;
+  market: number | KtlMarket;
+  institution: string;
+  domain: 'gain' | 'skin' | 'both';
+  tier: 'lt' | 'lmt' | 'ascent' | 'apex' | 'edge';
+  dateOfProfiling: string;
+  archived?: boolean | null;
+  profileStatus: 'not-started' | 'draft' | 'submitted' | 'needs-update';
+  currentSubmission?: (number | null) | KtlSubmission;
+  currentResult?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  createdBy?: (number | null) | User;
+  updatedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-submissions".
+ */
+export interface KtlSubmission {
+  id: number;
+  ktl: number | Ktl;
+  market: number | KtlMarket;
+  submittedBy: number | User;
+  submittedAt: string;
+  answers: {
+    question: number | KtlQuestion;
+    level: number;
+    questionCode?: string | null;
+    questionTitle?: string | null;
+    answerText?: string | null;
+    id?: string | null;
+  }[];
+  competitorProducts?: (number | KtlReferenceList)[] | null;
+  axProducts?: (number | KtlReferenceList)[] | null;
+  cxProducts?: (number | KtlReferenceList)[] | null;
+  rxProducts?: (number | KtlReferenceList)[] | null;
+  result:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  ruleVersion: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-profile-drafts".
+ */
+export interface KtlProfileDraft {
+  id: number;
+  ktl: number | Ktl;
+  market: number | KtlMarket;
+  editor: number | User;
+  answers?:
+    | {
+        question: number | KtlQuestion;
+        level: number;
+        questionCode?: string | null;
+        questionTitle?: string | null;
+        answerText?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  competitorProducts?: (number | KtlReferenceList)[] | null;
+  axProducts?: (number | KtlReferenceList)[] | null;
+  cxProducts?: (number | KtlReferenceList)[] | null;
+  rxProducts?: (number | KtlReferenceList)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-audit-events".
+ */
+export interface KtlAuditEvent {
+  id: number;
+  type: string;
+  operation: string;
+  recordId: string;
+  actor?: (number | null) | User;
+  before?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  after?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  occurredAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -255,6 +501,46 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'submissions';
         value: number | Submission;
+      } | null)
+    | ({
+        relationTo: 'ktl-regions';
+        value: number | KtlRegion;
+      } | null)
+    | ({
+        relationTo: 'ktl-markets';
+        value: number | KtlMarket;
+      } | null)
+    | ({
+        relationTo: 'ktl-reference-lists';
+        value: number | KtlReferenceList;
+      } | null)
+    | ({
+        relationTo: 'ktl-activities';
+        value: number | KtlActivity;
+      } | null)
+    | ({
+        relationTo: 'ktl-questions';
+        value: number | KtlQuestion;
+      } | null)
+    | ({
+        relationTo: 'ktl-scoring-rules';
+        value: number | KtlScoringRule;
+      } | null)
+    | ({
+        relationTo: 'ktls';
+        value: number | Ktl;
+      } | null)
+    | ({
+        relationTo: 'ktl-profile-drafts';
+        value: number | KtlProfileDraft;
+      } | null)
+    | ({
+        relationTo: 'ktl-submissions';
+        value: number | KtlSubmission;
+      } | null)
+    | ({
+        relationTo: 'ktl-audit-events';
+        value: number | KtlAuditEvent;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -305,6 +591,10 @@ export interface PayloadMigration {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
+  markets?: T;
+  regions?: T;
+  active?: T;
+  lastSignInAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -388,6 +678,194 @@ export interface SubmissionsSelect<T extends boolean = true> {
         id?: T;
       };
   submittedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-regions_select".
+ */
+export interface KtlRegionsSelect<T extends boolean = true> {
+  name?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-markets_select".
+ */
+export interface KtlMarketsSelect<T extends boolean = true> {
+  name?: T;
+  region?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-reference-lists_select".
+ */
+export interface KtlReferenceListsSelect<T extends boolean = true> {
+  kind?: T;
+  label?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-activities_select".
+ */
+export interface KtlActivitiesSelect<T extends boolean = true> {
+  name?: T;
+  archetype?: T;
+  domain?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-questions_select".
+ */
+export interface KtlQuestionsSelect<T extends boolean = true> {
+  code?: T;
+  title?: T;
+  description?: T;
+  helpText?: T;
+  section?: T;
+  order?: T;
+  domain?: T;
+  required?: T;
+  active?: T;
+  answerLevels?:
+    | T
+    | {
+        level0?: T;
+        level1?: T;
+        level2?: T;
+        level3?: T;
+        level4?: T;
+      };
+  scoreGroup?: T;
+  archetype?: T;
+  reverseScored?: T;
+  minimums?:
+    | T
+    | {
+        lt?: T;
+        lmt?: T;
+        apex?: T;
+        edge?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-scoring-rules_select".
+ */
+export interface KtlScoringRulesSelect<T extends boolean = true> {
+  label?: T;
+  version?: T;
+  influenceThreshold?: T;
+  advocacyThreshold?: T;
+  readinessNextStage?:
+    | T
+    | {
+        lt?: T;
+        lmt?: T;
+        apex?: T;
+      };
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktls_select".
+ */
+export interface KtlsSelect<T extends boolean = true> {
+  name?: T;
+  specialty?: T;
+  market?: T;
+  institution?: T;
+  domain?: T;
+  tier?: T;
+  dateOfProfiling?: T;
+  archived?: T;
+  profileStatus?: T;
+  currentSubmission?: T;
+  currentResult?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-profile-drafts_select".
+ */
+export interface KtlProfileDraftsSelect<T extends boolean = true> {
+  ktl?: T;
+  market?: T;
+  editor?: T;
+  answers?:
+    | T
+    | {
+        question?: T;
+        level?: T;
+        questionCode?: T;
+        questionTitle?: T;
+        answerText?: T;
+        id?: T;
+      };
+  competitorProducts?: T;
+  axProducts?: T;
+  cxProducts?: T;
+  rxProducts?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-submissions_select".
+ */
+export interface KtlSubmissionsSelect<T extends boolean = true> {
+  ktl?: T;
+  market?: T;
+  submittedBy?: T;
+  submittedAt?: T;
+  answers?:
+    | T
+    | {
+        question?: T;
+        level?: T;
+        questionCode?: T;
+        questionTitle?: T;
+        answerText?: T;
+        id?: T;
+      };
+  competitorProducts?: T;
+  axProducts?: T;
+  cxProducts?: T;
+  rxProducts?: T;
+  result?: T;
+  ruleVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-audit-events_select".
+ */
+export interface KtlAuditEventsSelect<T extends boolean = true> {
+  type?: T;
+  operation?: T;
+  recordId?: T;
+  actor?: T;
+  before?: T;
+  after?: T;
+  occurredAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

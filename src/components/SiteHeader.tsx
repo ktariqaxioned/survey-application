@@ -28,7 +28,7 @@ export function SiteHeader({ isAdmin, isSignedIn, title, userEmail, userName }: 
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4 sm:px-8 lg:px-12">
         <Link
-          href={isSignedIn ? '/dashboard' : '/'}
+          href={isSignedIn ? '/ktls' : '/'}
           className="inline-flex shrink-0 items-center gap-3 text-lg font-semibold tracking-tight text-slate-950"
         >
           <span
@@ -41,8 +41,14 @@ export function SiteHeader({ isAdmin, isSignedIn, title, userEmail, userName }: 
         </Link>
         {isSignedIn ? (
           <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1 sm:gap-2">
+            <Link href="/ktls" className={navClass('/ktls')}>
+              KTL list
+            </Link>
+            <Link href="/map" className={navClass('/map')}>
+              Map
+            </Link>
             <Link href="/dashboard" className={navClass('/dashboard')}>
-              Dashboard
+              Surveys
             </Link>
             {isAdmin ? (
               <>

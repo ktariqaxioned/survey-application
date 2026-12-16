@@ -14,6 +14,6 @@ export type AuthUser = User & { collection: 'users' }
 export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
   const payload = await getPayload({ config })
   const { user } = await payload.auth({ headers: await headers() })
-  if (!user || user.collection !== 'users') return null
+  if (!user || user.collection !== 'users' || user.active === false) return null
   return user as AuthUser
 })

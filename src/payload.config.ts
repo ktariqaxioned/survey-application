@@ -9,6 +9,12 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Surveys } from './collections/Surveys'
 import { Submissions } from './collections/Submissions'
+import { Regions, Markets, ReferenceLists, KTLActivities } from './collections/KTLCatalog'
+import { KTLs } from './collections/KTLs'
+import { KTLProfileDrafts, KTLSubmissions } from './collections/KTLProfiles'
+import { KTLQuestions } from './collections/KTLQuestions'
+import { KTLScoringRules } from './collections/KTLScoringRules'
+import { KTLAuditEvents } from './collections/KTLAuditEvents'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -20,7 +26,22 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Surveys, Submissions],
+  collections: [
+    Users,
+    Media,
+    Surveys,
+    Submissions,
+    Regions,
+    Markets,
+    ReferenceLists,
+    KTLActivities,
+    KTLQuestions,
+    KTLScoringRules,
+    KTLs,
+    KTLProfileDrafts,
+    KTLSubmissions,
+    KTLAuditEvents,
+  ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
