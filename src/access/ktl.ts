@@ -27,10 +27,19 @@ export const ktlUser = (req: PayloadRequest): ScopedUser | undefined => {
     : undefined
 }
 
-export const adminOnly: Access = ({ req }) => ktlUser(req)?.role === 'admin'
+export async function currentKTLUser(req: PayloadRequest): Promise<ScopedUser | undefined> {
+  const sessionUser = req.user as ScopedUser | null
+  if (!sessionUser?.id) return undefined
+  try {
+    const user = await req.payload.findByID({ collection: 'users', id: sessionUser.id, depth: 0, overrideAccess: true, req }) as ScopedUser
+    return user.active !== false && ['country', 'regional', 'global', 'admin'].includes(user.role ?? '') ? user : undefined
+  } catch { return undefined }
+}
+
+export const adminOnly: Access = async ({ req }) => (await currentKTLUser(req))?.role === 'admin'
 
 export async function permittedMarketIDs(req: PayloadRequest): Promise<number[] | true> {
-  const user = ktlUser(req)
+  const user = await currentKTLUser(req)
   if (!user) return []
   if (user.role === 'admin' || user.role === 'global') return true
   if (user.role === 'country') return ids(user.markets)
@@ -83,7 +92,7 @@ export const ktlProfileRead: Access = async ({ req }) => {
 }
 
 export const ktlWrite: Access = ktlRead
-export const ktlCreate: Access = ({ req }) => Boolean(ktlUser(req))
+export const ktlCreate: Access = async ({ req }) => Boolean(await currentKTLUser(req))
 
 export async function assertKTLAccess(req: PayloadRequest, ktlValue: unknown) {
   const id = relationID(ktlValue)

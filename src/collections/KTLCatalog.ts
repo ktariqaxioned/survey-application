@@ -1,5 +1,5 @@
 import { APIError, type CollectionConfig } from 'payload'
-import { adminOnly, ktlUser, permittedMarketIDs } from '../access/ktl'
+import { adminOnly, currentKTLUser, permittedMarketIDs } from '../access/ktl'
 import { auditChange, auditDelete } from '../lib/ktl/audit'
 
 export const Regions: CollectionConfig = {
@@ -7,7 +7,7 @@ export const Regions: CollectionConfig = {
   admin: { group: 'KTL setup', useAsTitle: 'name' },
   access: {
     create: adminOnly,
-    read: ({ req }) => Boolean(ktlUser(req)),
+    read: async ({ req }) => Boolean(await currentKTLUser(req)),
     update: adminOnly,
     delete: adminOnly,
   },
@@ -95,8 +95,10 @@ export const ReferenceLists: CollectionConfig = {
   admin: { group: 'KTL setup', useAsTitle: 'label' },
   access: {
     create: adminOnly,
-    read: ({ req }) =>
-      ktlUser(req)?.role === 'admin' ? true : ktlUser(req) ? { active: { equals: true } } : false,
+    read: async ({ req }) => {
+      const user = await currentKTLUser(req)
+      return user?.role === 'admin' ? true : user ? { active: { equals: true } } : false
+    },
     update: adminOnly,
     delete: adminOnly,
   },
@@ -113,13 +115,21 @@ export const ReferenceLists: CollectionConfig = {
   hooks: {
     afterChange: [auditChange('reference-list')],
     afterDelete: [auditDelete('reference-list')],
+    beforeDelete: [async ({ id, req }) => {
+      const [ktls, drafts, submissions] = await Promise.all([
+        req.payload.count({ collection: 'ktls', where: { specialty: { equals: id } }, overrideAccess: true, req }),
+        req.payload.count({ collection: 'ktl-profile-drafts', where: { or: [{ competitorProducts: { in: [id] } }, { axProducts: { in: [id] } }, { cxProducts: { in: [id] } }, { rxProducts: { in: [id] } }] }, overrideAccess: true, req }),
+        req.payload.count({ collection: 'ktl-submissions', where: { or: [{ competitorProducts: { in: [id] } }, { axProducts: { in: [id] } }, { cxProducts: { in: [id] } }, { rxProducts: { in: [id] } }] }, overrideAccess: true, req }),
+      ])
+      if (ktls.totalDocs || drafts.totalDocs || submissions.totalDocs) throw new APIError('Deactivate this reference item; it is used by a KTL profile or submission history.', 400)
+    }],
   },
 }
 
 export const KTLActivities: CollectionConfig = {
   slug: 'ktl-activities',
   admin: { group: 'KTL setup', useAsTitle: 'name' },
-  access: { create: adminOnly, read: ({ req }) => Boolean(ktlUser(req)), update: adminOnly, delete: adminOnly },
+  access: { create: adminOnly, read: async ({ req }) => Boolean(await currentKTLUser(req)), update: adminOnly, delete: () => false },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'archetype', type: 'select', required: true, options: ['trainer', 'research', 'digital', 'strategy', 'marketing', 'business'] },
@@ -127,4 +137,31 @@ export const KTLActivities: CollectionConfig = {
     { name: 'active', type: 'checkbox', defaultValue: true },
   ],
   hooks: { afterChange: [auditChange('activity')], afterDelete: [auditDelete('activity')] },
+}
+
+const archetypeKeys = ['trainer', 'research', 'digital', 'strategy', 'marketing', 'business'] as const
+export const KTLArchetypes: CollectionConfig = {
+  slug: 'ktl-archetypes',
+  admin: { group: 'KTL setup', useAsTitle: 'label', defaultColumns: ['key', 'label', 'active'] },
+  access: { create: adminOnly, read: async ({ req }) => Boolean(await currentKTLUser(req)), update: adminOnly, delete: () => false },
+  fields: [
+    { name: 'key', type: 'select', required: true, unique: true, options: [...archetypeKeys], access: { update: () => false }, admin: { readOnly: true, description: 'Fixed scoring key used by question mappings.' } },
+    { name: 'label', type: 'text', required: true },
+    { name: 'description', type: 'textarea', required: true },
+    { name: 'active', type: 'checkbox', defaultValue: true },
+  ],
+  hooks: { afterChange: [auditChange('archetype')] },
+}
+
+export const KTLActions: CollectionConfig = {
+  slug: 'ktl-actions',
+  admin: { group: 'KTL setup', useAsTitle: 'label', defaultColumns: ['key', 'label', 'active'] },
+  access: { create: adminOnly, read: async ({ req }) => Boolean(await currentKTLUser(req)), update: adminOnly, delete: () => false },
+  fields: [
+    { name: 'key', type: 'select', required: true, unique: true, options: ['activate', 'engage', 'develop', 'monitor'], access: { update: () => false }, admin: { readOnly: true, description: 'Fixed quadrant key; thresholds determine assignment.' } },
+    { name: 'label', type: 'text', required: true },
+    { name: 'description', type: 'textarea', required: true },
+    { name: 'active', type: 'checkbox', defaultValue: true },
+  ],
+  hooks: { afterChange: [auditChange('action-copy')] },
 }

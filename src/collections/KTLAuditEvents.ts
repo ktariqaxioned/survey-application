@@ -7,17 +7,18 @@ export const KTLAuditEvents: CollectionConfig = {
   admin: {
     group: 'KTL governance',
     useAsTitle: 'type',
-    defaultColumns: ['type', 'operation', 'recordId', 'occurredAt'],
+    defaultColumns: ['occurredAt', 'actor', 'ktl', 'type', 'operation', 'recordId'],
   },
   access: { create: () => false, read: adminOnly, update: () => false, delete: () => false },
   fields: [
-    { name: 'type', type: 'text', required: true, index: true },
-    { name: 'operation', type: 'text', required: true },
+    { name: 'type', type: 'text', required: true, index: true, admin: { position: 'sidebar' } },
+    { name: 'operation', type: 'text', required: true, index: true, admin: { position: 'sidebar' } },
     { name: 'recordId', type: 'text', required: true, index: true },
-    { name: 'actor', type: 'relationship', relationTo: 'users', index: true },
+    { name: 'actor', type: 'relationship', relationTo: 'users', index: true, admin: { position: 'sidebar' } },
+    { name: 'ktl', type: 'relationship', relationTo: 'ktls', index: true, admin: { position: 'sidebar' } },
     { name: 'before', type: 'json' },
     { name: 'after', type: 'json' },
-    { name: 'occurredAt', type: 'date', required: true, index: true },
+    { name: 'occurredAt', type: 'date', required: true, index: true, admin: { position: 'sidebar' } },
   ],
   hooks: {
     beforeChange: [

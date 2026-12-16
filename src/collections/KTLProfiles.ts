@@ -3,7 +3,7 @@ import {
   assertKTLAccess,
   ktlCreate,
   ktlProfileRead,
-  ktlUser,
+  currentKTLUser,
   ktlWrite,
   relationID,
 } from '../access/ktl'
@@ -81,7 +81,7 @@ export const KTLProfileDrafts: CollectionConfig = {
     create: ktlCreate,
     read: ktlProfileRead,
     update: ktlWrite,
-    delete: ({ req }) => ktlUser(req)?.role === 'admin',
+    delete: async ({ req }) => (await currentKTLUser(req))?.role === 'admin',
   },
   fields: [
     {
@@ -115,7 +115,7 @@ export const KTLProfileDrafts: CollectionConfig = {
       async ({ data, originalDoc, operation, req }) => {
         if (!data) return data
         const ktl = await assertKTLAccess(req, operation === 'create' ? data.ktl : originalDoc?.ktl)
-        const user = ktlUser(req)!
+        const user = (await currentKTLUser(req))!
         if (
           operation === 'update' &&
           relationID(originalDoc?.editor) !== user.id &&
@@ -232,7 +232,7 @@ export const KTLSubmissions: CollectionConfig = {
         if (operation !== 'create') throw new APIError('Profile submissions are immutable.', 403)
         if (!data) return data
         const ktl = await assertKTLAccess(req, data.ktl)
-        const user = ktlUser(req)!
+        const user = (await currentKTLUser(req))!
         const openDraft = await req.payload.find({
           collection: 'ktl-profile-drafts',
           where: { ktl: { equals: ktl.id } },

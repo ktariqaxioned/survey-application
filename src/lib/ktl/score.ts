@@ -62,7 +62,12 @@ export async function scoreKTL(
   ])
   const rule = ruleDocs.docs[0]
   if (!rule) throw new APIError('Scoring rules are not configured.', 400)
-  const questions = (questionDocs.docs as Question[]).filter(
+  const scoringSnapshot = Array.isArray(rule.questionScoring) ? rule.questionScoring as Record<string, any>[] : []
+  const scoringByID = new Map(scoringSnapshot.map((item) => [Number(item.questionID), item]))
+  const questions = (questionDocs.docs as Question[]).map((question) => {
+    const scoring = scoringByID.get(question.id)
+    return scoring ? { ...question, ...scoring, id: question.id } as Question : question
+  }).filter(
     (q) =>
       q.active !== false &&
       (q.domain === 'both' || q.domain === ktl.domain || ktl.domain === 'both'),

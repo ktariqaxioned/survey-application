@@ -52,6 +52,9 @@ export function SiteHeader({ isAdmin, isSignedIn, title, userEmail, userName }: 
             </Link>
             {isAdmin ? (
               <>
+                <Link href="/ktl-admin/scoring" className={navClass('/ktl-admin/scoring')}>
+                  KTL setup
+                </Link>
                 <Link href="/admin" className={linkClass}>
                   Payload admin
                 </Link>

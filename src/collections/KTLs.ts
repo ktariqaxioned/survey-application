@@ -4,7 +4,7 @@ import {
   assertMarketAccess,
   ktlCreate,
   ktlRecordRead,
-  ktlUser,
+  currentKTLUser,
   ktlWrite,
   relationID,
 } from '../access/ktl'
@@ -43,8 +43,8 @@ export const KTLs: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       access: {
-        create: ({ req }) => ktlUser(req)?.role === 'admin',
-        update: ({ req }) => ktlUser(req)?.role === 'admin',
+        create: async ({ req }) => (await currentKTLUser(req))?.role === 'admin',
+        update: async ({ req }) => (await currentKTLUser(req))?.role === 'admin',
       },
     },
     {
@@ -81,7 +81,7 @@ export const KTLs: CollectionConfig = {
         if (!data) return data
         const internal = Boolean(req.context?.ktlInternal)
         if (!internal) {
-          const user = ktlUser(req)
+          const user = await currentKTLUser(req)
           if (!user) throw new APIError('KTL access required.', 403)
           const market = operation === 'create' ? data.market : originalDoc?.market
           await assertMarketAccess(req, market)

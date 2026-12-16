@@ -12,9 +12,9 @@ export default async function MapPage() {
   if(marketIDs!==true&&!marketIDs.length) return <section className="ktl-empty"><h1>No markets assigned</h1><p>Ask your administrator to assign a market or region.</p></section>
   const where:any={and:[{archived:{equals:false}},{currentSubmission:{exists:true}}]}
   if(marketIDs!==true) where.and.push({market:{in:marketIDs}})
-  const [records, rules]=await Promise.all([payload.find({collection:'ktls',where,user,overrideAccess:false,depth:1,pagination:false,limit:2000,sort:'name'}),payload.find({collection:'ktl-scoring-rules',sort:'-version',limit:1,depth:0,overrideAccess:true})])
+  const [records, rules, archetypes, actions]=await Promise.all([payload.find({collection:'ktls',where,user,overrideAccess:false,depth:1,pagination:false,limit:2000,sort:'name'}),payload.find({collection:'ktl-scoring-rules',sort:'-version',limit:1,depth:0,overrideAccess:true}),payload.find({collection:'ktl-archetypes',where:{active:{equals:true}},pagination:false,depth:0,user,overrideAccess:false}),payload.find({collection:'ktl-actions',where:{active:{equals:true}},pagination:false,depth:0,user,overrideAccess:false})])
   const entries=records.docs.filter(record=>record.profileStatus==='submitted'||record.profileStatus==='needs-update').map(record=>({ ...record, result: record.currentResult && typeof record.currentResult==='object'&&!Array.isArray(record.currentResult)?record.currentResult as Record<string,any>:{}, marketLabel:typeof record.market==='object'?record.market.name:'Market' }))
   const markets=[...new Set(entries.map(entry=>entry.marketLabel))].sort()
   const rule=rules.docs[0]
-  return <MapExplorer entries={entries} markets={markets} thresholds={{influence:rule?.influenceThreshold??7,advocacy:rule?.advocacyThreshold??8}}/>
+  return <MapExplorer entries={entries} markets={markets} archetypes={archetypes.docs.map(item=>({key:item.key,label:item.label,description:item.description}))} actions={actions.docs.map(item=>({key:item.key,label:item.label,description:item.description}))} thresholds={{influence:rule?.influenceThreshold??7,advocacy:rule?.advocacyThreshold??8}}/>
 }

@@ -75,6 +75,8 @@ export interface Config {
     'ktl-markets': KtlMarket;
     'ktl-reference-lists': KtlReferenceList;
     'ktl-activities': KtlActivity;
+    'ktl-archetypes': KtlArchetype;
+    'ktl-actions': KtlAction;
     'ktl-questions': KtlQuestion;
     'ktl-scoring-rules': KtlScoringRule;
     ktls: Ktl;
@@ -96,6 +98,8 @@ export interface Config {
     'ktl-markets': KtlMarketsSelect<false> | KtlMarketsSelect<true>;
     'ktl-reference-lists': KtlReferenceListsSelect<false> | KtlReferenceListsSelect<true>;
     'ktl-activities': KtlActivitiesSelect<false> | KtlActivitiesSelect<true>;
+    'ktl-archetypes': KtlArchetypesSelect<false> | KtlArchetypesSelect<true>;
+    'ktl-actions': KtlActionsSelect<false> | KtlActionsSelect<true>;
     'ktl-questions': KtlQuestionsSelect<false> | KtlQuestionsSelect<true>;
     'ktl-scoring-rules': KtlScoringRulesSelect<false> | KtlScoringRulesSelect<true>;
     ktls: KtlsSelect<false> | KtlsSelect<true>;
@@ -290,6 +294,38 @@ export interface KtlActivity {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-archetypes".
+ */
+export interface KtlArchetype {
+  id: number;
+  /**
+   * Fixed scoring key used by question mappings.
+   */
+  key: 'trainer' | 'research' | 'digital' | 'strategy' | 'marketing' | 'business';
+  label: string;
+  description: string;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-actions".
+ */
+export interface KtlAction {
+  id: number;
+  /**
+   * Fixed quadrant key; thresholds determine assignment.
+   */
+  key: 'activate' | 'engage' | 'develop' | 'monitor';
+  label: string;
+  description: string;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ktl-questions".
  */
 export interface KtlQuestion {
@@ -337,6 +373,17 @@ export interface KtlScoringRule {
     lmt: number;
     apex: number;
   };
+  questionScoring?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  provisional?: boolean | null;
+  restoredFrom?: number | null;
   notes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -442,6 +489,7 @@ export interface KtlAuditEvent {
   operation: string;
   recordId: string;
   actor?: (number | null) | User;
+  ktl?: (number | null) | Ktl;
   before?:
     | {
         [k: string]: unknown;
@@ -517,6 +565,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ktl-activities';
         value: number | KtlActivity;
+      } | null)
+    | ({
+        relationTo: 'ktl-archetypes';
+        value: number | KtlArchetype;
+      } | null)
+    | ({
+        relationTo: 'ktl-actions';
+        value: number | KtlAction;
       } | null)
     | ({
         relationTo: 'ktl-questions';
@@ -725,6 +781,30 @@ export interface KtlActivitiesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-archetypes_select".
+ */
+export interface KtlArchetypesSelect<T extends boolean = true> {
+  key?: T;
+  label?: T;
+  description?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ktl-actions_select".
+ */
+export interface KtlActionsSelect<T extends boolean = true> {
+  key?: T;
+  label?: T;
+  description?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ktl-questions_select".
  */
 export interface KtlQuestionsSelect<T extends boolean = true> {
@@ -776,6 +856,9 @@ export interface KtlScoringRulesSelect<T extends boolean = true> {
         lmt?: T;
         apex?: T;
       };
+  questionScoring?: T;
+  provisional?: T;
+  restoredFrom?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -863,6 +946,7 @@ export interface KtlAuditEventsSelect<T extends boolean = true> {
   operation?: T;
   recordId?: T;
   actor?: T;
+  ktl?: T;
   before?: T;
   after?: T;
   occurredAt?: T;

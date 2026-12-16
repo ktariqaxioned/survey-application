@@ -5,20 +5,42 @@ import {
   type CollectionConfig,
   type FieldAccess,
   type PayloadRequest,
+  type Access,
 } from 'payload'
 
-import { adminOrSelf, isAdmin } from '../access/accounts'
+import { adminOnly, relationID } from '../access/ktl'
 import { auditChange } from '../lib/ktl/audit'
 
 type RoleContext = {
   allowAdminRole?: boolean
 }
 
-function allowAdminRoleAssignment(req: PayloadRequest): boolean {
-  return isAdmin({ req }) || Boolean((req.context as RoleContext | undefined)?.allowAdminRole)
+const getLiveUser = async (req: PayloadRequest) => {
+  if (!req.user?.id) return undefined
+  try { return await req.payload.findByID({ collection: 'users', id: req.user.id, depth: 0, overrideAccess: true, req }) }
+  catch { return undefined }
+}
+const isLiveAdmin = async ({ req }: { req: PayloadRequest }) => {
+  const live = await getLiveUser(req)
+  return live?.role === 'admin' && live.active !== false
+}
+const liveAdminOrSelf: Access = async ({ req }) => {
+  const live = await getLiveUser(req)
+  if (!live || live.active === false) return false
+  if (live.role === 'admin') return true
+  return { id: { equals: live.id } }
 }
 
-const canAssignRole: FieldAccess = ({ req }) => allowAdminRoleAssignment(req)
+async function allowAdminRoleAssignment(req: PayloadRequest): Promise<boolean> {
+  if (Boolean((req.context as RoleContext | undefined)?.allowAdminRole)) return true
+  if (!req.user?.id) return false
+  try {
+    const live = await req.payload.findByID({ collection: 'users', id: req.user.id, depth: 0, overrideAccess: true, req })
+    return live.role === 'admin' && live.active !== false
+  } catch { return false }
+}
+
+const canAssignRole: FieldAccess = async ({ req }) => allowAdminRoleAssignment(req)
 
 const enforceRoleAndLastAdmin: CollectionBeforeChangeHook = async ({
   data,
@@ -30,7 +52,7 @@ const enforceRoleAndLastAdmin: CollectionBeforeChangeHook = async ({
 
   // Never trust client-submitted roles unless the requester is an admin
   // or a trusted server path set req.context.allowAdminRole (bootstrap).
-  if (!allowAdminRoleAssignment(req)) {
+  if (!(await allowAdminRoleAssignment(req))) {
     if (operation === 'create') {
       data.role = 'user'
     } else if (operation === 'update' && 'role' in data) {
@@ -39,6 +61,22 @@ const enforceRoleAndLastAdmin: CollectionBeforeChangeHook = async ({
   }
 
   const role = data.role ?? originalDoc?.role ?? 'user'
+  const relationIDs = (value: unknown): number[] => Array.isArray(value) ? value.map(relationID).filter((id): id is number => id !== undefined) : []
+  const selectedMarkets = data.markets ?? originalDoc?.markets
+  const selectedRegions = data.regions ?? originalDoc?.regions
+  if (role === 'country' && selectedMarkets) {
+    const marketIDs = relationIDs(selectedMarkets)
+    const matches = await req.payload.find({ collection: 'ktl-markets', where: { id: { in: marketIDs } }, pagination: false, depth: 0, overrideAccess: true, req })
+    if (matches.docs.length !== marketIDs.length || matches.docs.some((market) => !market.active)) throw new APIError('Country assignments must use active markets.', 400)
+  }
+  if (role === 'regional' && selectedRegions) {
+    const regionIDs = relationIDs(selectedRegions)
+    const matches = await req.payload.find({ collection: 'ktl-regions', where: { id: { in: regionIDs } }, pagination: false, depth: 0, overrideAccess: true, req })
+    if (matches.docs.length !== regionIDs.length || matches.docs.some((region) => !region.active)) throw new APIError('Regional assignments must use active regions.', 400)
+  }
+  if (role === 'country') data.regions = []
+  else if (role === 'regional') data.markets = []
+  else { data.markets = []; data.regions = [] }
   if (role === 'country' && !(data.markets ?? originalDoc?.markets)?.length) {
     throw new APIError('Country users need at least one market.', 400)
   }
@@ -55,10 +93,10 @@ const enforceRoleAndLastAdmin: CollectionBeforeChangeHook = async ({
   ) {
     const { totalDocs } = await req.payload.count({
       collection: 'users',
-      where: { role: { equals: 'admin' } },
+      where: { and: [{ role: { equals: 'admin' } }, { active: { equals: true } }] },
     })
     if (totalDocs <= 1) {
-      throw new APIError('Cannot demote the last administrator.', 400)
+      throw new APIError('Cannot demote the last active administrator.', 400)
     }
   }
 
@@ -85,29 +123,30 @@ const preventLastAdminDelete: CollectionBeforeDeleteHook = async ({ id, req }) =
 
   if (user?.role !== 'admin') return
 
-  const { totalDocs } = await req.payload.count({
-    collection: 'users',
-    where: { role: { equals: 'admin' } },
-  })
-
-  if (totalDocs <= 1) {
-    throw new APIError('Cannot delete the last administrator.', 400)
+  if (user.active !== false) {
+    const { totalDocs } = await req.payload.count({
+      collection: 'users',
+      where: { and: [{ role: { equals: 'admin' } }, { active: { equals: true } }] },
+    })
+    if (totalDocs <= 1) throw new APIError('Cannot delete the last active administrator.', 400)
   }
+
 }
 
 export const Users: CollectionConfig = {
   slug: 'users',
   access: {
-    admin: isAdmin,
+    admin: isLiveAdmin,
     create: () => true,
-    delete: isAdmin,
-    read: adminOrSelf,
-    unlock: isAdmin,
-    update: adminOrSelf,
+    delete: adminOnly,
+    read: liveAdminOrSelf,
+    unlock: adminOnly,
+    update: liveAdminOrSelf,
   },
   admin: {
     useAsTitle: 'email',
-    defaultColumns: ['name', 'email', 'role', 'createdAt'],
+    group: 'KTL governance',
+    defaultColumns: ['name', 'email', 'role', 'markets', 'regions', 'active', 'lastSignInAt'],
   },
   auth: {
     cookies: {
@@ -144,7 +183,7 @@ export const Users: CollectionConfig = {
       saveToJWT: true,
       access: {
         create: canAssignRole,
-        update: ({ req }) => isAdmin({ req }),
+        update: isLiveAdmin,
       },
     },
     {

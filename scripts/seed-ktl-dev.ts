@@ -15,7 +15,9 @@ const one = async <T>(
     | 'ktl-questions'
     | 'ktl-scoring-rules'
     | 'ktls'
-    | 'ktl-activities',
+    | 'ktl-activities'
+    | 'ktl-archetypes'
+    | 'ktl-actions',
   where: Where,
 ): Promise<T | undefined> => {
   const result = await payload.find({ collection, where, limit: 1, depth: 0, overrideAccess: true })
@@ -240,6 +242,7 @@ async function seed() {
     const created = await payload.create({
       collection: 'ktl-questions',
       user,
+      overrideAccess: true,
       data: {
         code,
         title: titles[index],
@@ -277,9 +280,11 @@ async function seed() {
     await payload.create({
       collection: 'ktl-scoring-rules',
       user,
+      overrideAccess: true,
       data: {
         label: 'Provisional v3 defaults',
         version: 1,
+        provisional: true,
         influenceThreshold: 7,
         advocacyThreshold: 8,
         readinessNextStage: { lt: 10, lmt: 29, apex: 48 },
@@ -426,6 +431,28 @@ async function seed() {
         context: { ktlInternal: true },
         overrideAccess: true,
       })
+  }
+  const archetypeFixtures = [
+    ['trainer', 'Trainer', 'Training, coaching, speaking and education contribution.'],
+    ['research', 'Research Partner', 'Research experience and scientific publications.'],
+    ['digital', 'Digital Contributor', 'Digital presence, virtual engagement and content.'],
+    ['strategy', 'Strategy Adviser', 'Advisory, leadership and strategic relationship roles.'],
+    ['marketing', 'Marketing Partner', 'Portfolio experience and product launch readiness.'],
+    ['business', 'Business Adviser', 'Patient journey, practice growth and clinic operations.'],
+  ] as const
+  for (const [key, label, description] of archetypeFixtures) {
+    const existing = await one('ktl-archetypes', { key: { equals: key } })
+    if (!existing) await payload.create({ collection: 'ktl-archetypes', user, data: { key, label, description, active: true } })
+  }
+  const actionFixtures = [
+    ['activate', 'Activate', 'High influence and high advocacy. Engage through GAIN/SKIN activities and nurture the partnership.'],
+    ['engage', 'Engage', 'High influence and lower advocacy. Build a relevant relationship through science or research.'],
+    ['develop', 'Develop', 'Lower influence and high advocacy. Invest against a defined future capability or visibility need.'],
+    ['monitor', 'Monitor', 'Lower influence and lower advocacy. Reassess periodically without major investment.'],
+  ] as const
+  for (const [key, label, description] of actionFixtures) {
+    const existing = await one('ktl-actions', { key: { equals: key } })
+    if (!existing) await payload.create({ collection: 'ktl-actions', user, data: { key, label, description, active: true } })
   }
   const activityFixtures = [
     ['Facilitate a peer learning session', 'trainer', 'both'],

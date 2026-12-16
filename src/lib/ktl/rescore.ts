@@ -36,7 +36,7 @@ export async function rescoreKTL(req: PayloadRequest, ktlID: number) {
 export async function rescoreAllKTLs(req: PayloadRequest) {
   const ktls = await req.payload.find({
     collection: 'ktls',
-    where: { currentSubmission: { exists: true } },
+    where: { and: [{ currentSubmission: { exists: true } }, { archived: { equals: false } }] },
     pagination: false,
     depth: 0,
     overrideAccess: true,
