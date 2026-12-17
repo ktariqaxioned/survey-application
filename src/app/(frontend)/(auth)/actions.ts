@@ -40,8 +40,7 @@ export async function loginAction(
       password: parsed.data.password,
     })
 
-    const role = result.user?.role === 'admin' ? 'admin' : 'user'
-    redirect(homeForRole(role))
+    redirect(homeForRole(result.user?.role ?? 'user'))
   } catch (error) {
     if (isNextRedirect(error)) throw error
     return { error: 'Check your email and password.' }

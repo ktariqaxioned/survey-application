@@ -72,6 +72,7 @@ export async function saveKTLDetails(
         overrideAccess: false,
       })
       revalidatePath('/ktls')
+      revalidatePath('/overview')
       revalidatePath(`/ktls/${id}/profile`)
       redirect(`/ktls/${id}/profile`)
     }
@@ -82,6 +83,7 @@ export async function saveKTLDetails(
       overrideAccess: false,
     })
     revalidatePath('/ktls')
+    revalidatePath('/overview')
     redirect(`/ktls/${created.id}/profile`)
   } catch (error) {
     if (
@@ -168,6 +170,7 @@ export async function saveProfileDraft(
         overrideAccess: false,
       })
     revalidatePath('/ktls')
+    revalidatePath('/overview')
     revalidatePath(`/ktls/${ktlID}`)
     revalidatePath(`/ktls/${ktlID}/profile`)
     return { message: 'Draft saved. Your submitted results remain unchanged until submission.' }
@@ -249,6 +252,7 @@ export async function submitKTLProfile(
       overrideAccess: false,
     })
     revalidatePath('/ktls')
+    revalidatePath('/overview')
     redirect(`/ktls/${ktlID}?submitted=${submission.id}`)
   } catch (error) {
     if (

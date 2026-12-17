@@ -1,8 +1,15 @@
-'use client'
-
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import type { Ktl, KtlMarket } from '@/payload-types'
+
+import { KTLProfileStatus } from '@/components/KTLProfileStatus'
+import {
+  formatProfileDate,
+  isReviewDue,
+  labelForKey,
+  profileHref,
+  profileResults,
+  suggestedRoles,
+} from '@/lib/ktl/display'
+import type { Ktl, KtlAction, KtlArchetype, KtlMarket } from '@/payload-types'
 
 type Query = {
   q: string
@@ -12,174 +19,299 @@ type Query = {
   status: string
   sort: string
 }
+
 export function KTLList({
   records,
   total,
+  scopedTotal,
+  reviewCount,
+  draftCount,
+  cutoff,
+  scope,
   page,
+  pageSize,
   pages,
   markets,
-  canAdd,
+  actions,
+  roles,
+  duplicateNames,
   query,
 }: {
   records: Ktl[]
   total: number
+  scopedTotal: number
+  reviewCount: number
+  draftCount: number
+  cutoff: string
+  scope: string
   page: number
+  pageSize: number
   pages: number
   markets: KtlMarket[]
-  canAdd: boolean
+  actions: Partial<Record<KtlAction['key'], string>>
+  roles: Partial<Record<KtlArchetype['key'], string>>
+  duplicateNames: string[]
   query: Query
 }) {
-  const router = useRouter()
-  function change(key: string, value: string) {
+  function listHref(changes: Partial<Query> & { page?: string }) {
     const next = new URLSearchParams()
-    Object.entries({ ...query, [key]: value }).forEach(([name, item]) => {
-      if (item && name !== 'page') next.set(name, item)
-    })
-    router.push(`/ktls?${next.toString()}`)
+    for (const [key, value] of Object.entries({ ...query, ...changes })) {
+      if (value && !(key === 'sort' && value === 'name')) next.set(key, value)
+    }
+    return next.size ? `/ktls?${next}` : '/ktls'
   }
-  const label = (value: string) =>
-    value.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+  const filtered = Boolean(query.q || query.market || query.domain || query.tier || query.status)
+  const sortDirection = (field: string) =>
+    query.sort === field ? 'ascending' : query.sort === `-${field}` ? 'descending' : undefined
+  const sortHref = (field: string) =>
+    listHref({
+      sort:
+        query.sort === field || (field === 'dateOfProfiling' && query.sort !== '-dateOfProfiling')
+          ? `-${field}`
+          : field,
+    })
+  const sortIcon = (field: string) =>
+    sortDirection(field) === 'ascending' ? '▴' : sortDirection(field) === 'descending' ? '▾' : '↕'
+
   return (
-    <div className="ktl-stack">
-      <header className="ktl-page-heading">
+    <div className="hub-profiles">
+      <header className="hub-heading">
         <div>
-          <p className="ktl-eyebrow">KTL EXCELLENCE HUB</p>
-          <h1>Key Thought Leaders</h1>
-          <p>Find a profile, review its status, or continue an assessment.</p>
+          <p className="hub-kicker">{scope}</p>
+          <h1>KTL profiles</h1>
+          <p>
+            {scopedTotal} {scopedTotal === 1 ? 'KTL' : 'KTLs'}. Open a profile to see suggested
+            roles and tier fit.{' '}
+            <strong>
+              <Link href="/ktls?status=review-due">
+                {reviewCount} {reviewCount === 1 ? 'review' : 'reviews'} due
+              </Link>
+              {', '}
+              <Link href="/ktls?status=draft">
+                {draftCount} {draftCount === 1 ? 'draft' : 'drafts'}
+              </Link>
+              .
+            </strong>
+          </p>
         </div>
-        {canAdd && (
-          <Link className="ktl-button ktl-button-primary" href="/ktls/new">
-            Add KTL <span aria-hidden="true">＋</span>
-          </Link>
-        )}
+        <Link className="hub-button" href="/ktls/new">
+          <span aria-hidden="true">＋</span> Add KTL
+        </Link>
       </header>
-      <section className="ktl-panel ktl-filter-panel" aria-label="Search and filter KTLs">
-        <label className="ktl-search">
-          <span>Search</span>
+
+      <form action="/ktls" className="hub-directory-tools" key={listHref({})} role="search">
+        <label htmlFor="profile-search">Search</label>
+        <div className="hub-search-field">
           <input
+            id="profile-search"
             type="search"
-            value={query.q}
-            onChange={(event) => change('q', event.target.value)}
-            placeholder="Name or institution"
+            name="q"
+            defaultValue={query.q}
+            placeholder="Name, institution or specialty"
           />
-        </label>
-        <label>
-          <span>Market</span>
-          <select value={query.market} onChange={(event) => change('market', event.target.value)}>
-            <option value="">All markets</option>
-            {markets.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Domain</span>
-          <select value={query.domain} onChange={(event) => change('domain', event.target.value)}>
-            <option value="">All domains</option>
-            <option value="gain">GAIN</option>
-            <option value="skin">SKIN</option>
-            <option value="both">Both</option>
-          </select>
-        </label>
-        <label>
-          <span>Tier</span>
-          <select value={query.tier} onChange={(event) => change('tier', event.target.value)}>
-            <option value="">All tiers</option>
-            {['lt', 'lmt', 'ascent', 'apex', 'edge'].map((tier) => (
-              <option key={tier} value={tier}>
-                {label(tier)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Profile status</span>
-          <select value={query.status} onChange={(event) => change('status', event.target.value)}>
-            <option value="">All statuses</option>
-            {['not-started', 'draft', 'submitted', 'needs-update'].map((status) => (
-              <option key={status} value={status}>
-                {label(status)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Sort by</span>
-          <select value={query.sort} onChange={(event) => change('sort', event.target.value)}>
-            <option value="name">Name A–Z</option>
-            <option value="-name">Name Z–A</option>
-            <option value="market">Market</option>
-            <option value="tier">Tier</option>
-            <option value="-dateOfProfiling">Recently profiled</option>
-          </select>
-        </label>
-        <button type="button" className="ktl-text-button" onClick={() => router.push('/ktls')}>
-          Clear filters
-        </button>
-      </section>
-      <div className="ktl-list-summary">
+          <button type="submit" aria-label="Search profiles">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </button>
+        </div>
+        <details
+          className="hub-filters"
+          open={Boolean(query.market || query.domain || query.tier || query.status)}
+        >
+          <summary className="hub-button hub-button-outline">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <path d="M3 6h18M6 12h12m-9 6h6" />
+            </svg>
+            Filters
+          </summary>
+          <div className="hub-filter-fields">
+            <div className="hub-filter-field">
+              <label htmlFor="profile-filter-market">Market</label>
+              <select id="profile-filter-market" name="market" defaultValue={query.market}>
+                <option value="">All markets</option>
+                {markets.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="hub-filter-field">
+              <label htmlFor="profile-filter-domain">Domain</label>
+              <select id="profile-filter-domain" name="domain" defaultValue={query.domain}>
+                <option value="">All domains</option>
+                <option value="gain">GAIN</option>
+                <option value="skin">SKIN</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
+            <div className="hub-filter-field">
+              <label htmlFor="profile-filter-tier">Tier</label>
+              <select id="profile-filter-tier" name="tier" defaultValue={query.tier}>
+                <option value="">All tiers</option>
+                {['lt', 'lmt', 'ascent', 'apex', 'edge'].map((tier) => (
+                  <option key={tier} value={tier}>
+                    {tier.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="hub-filter-field">
+              <label htmlFor="profile-filter-status">Status</label>
+              <select id="profile-filter-status" name="status" defaultValue={query.status}>
+                <option value="">All statuses</option>
+                <option value="not-started">Not started</option>
+                <option value="draft">Draft</option>
+                <option value="submitted">Submitted</option>
+                <option value="needs-update">Needs update</option>
+                <option value="review-due">Review due</option>
+              </select>
+            </div>
+            <div className="hub-filter-field">
+              <label htmlFor="profile-filter-sort">Sort by</label>
+              <select id="profile-filter-sort" name="sort" defaultValue={query.sort}>
+                <option value="name">Name A–Z</option>
+                <option value="-name">Name Z–A</option>
+                <option value="market">Market</option>
+                <option value="domain">Domain</option>
+                <option value="tier">Tier</option>
+                <option value="profileStatus">Status</option>
+                <option value="-dateOfProfiling">Recently profiled</option>
+                <option value="dateOfProfiling">Oldest profiling date</option>
+              </select>
+            </div>
+            <button className="hub-button" type="submit">
+              Apply
+            </button>
+            <Link className="hub-text-link" href="/ktls">
+              Clear filters
+            </Link>
+          </div>
+        </details>
+      </form>
+      <details className="hub-scoring-help">
+        <summary>
+          <span>How “May suit” and strategic importance are worked out</span>
+        </summary>
         <p>
-          <strong>{total}</strong> {total === 1 ? 'KTL' : 'KTLs'} found
+          Strategic importance comes from the profile’s influence and advocacy scores. “May suit”
+          lists roles where the profile meets the readiness criteria for its current tier.
         </p>
-        <p>
-          Showing {total ? (page - 1) * 25 + 1 : 0}–{Math.min(page * 25, total)} of {total}
+      </details>
+
+      {filtered && (
+        <p className="hub-muted hub-match-count">
+          {total} matching {total === 1 ? 'profile' : 'profiles'}
         </p>
-      </div>
+      )}
       {records.length ? (
-        <div className="ktl-table-wrap">
-          <table className="ktl-table">
+        <div
+          className="hub-table-scroll"
+          role="region"
+          aria-label="KTL profiles table"
+          tabIndex={0}
+        >
+          <table className="hub-table">
             <thead>
               <tr>
-                <th>KTL</th>
-                <th>Specialty</th>
-                <th>Market</th>
-                <th>Domain</th>
-                <th>Tier</th>
-                <th>Profile status</th>
-                <th>Date profiled</th>
-                <th>
-                  <span className="sr-only">Open profile</span>
+                <th scope="col" aria-sort={sortDirection('name')}>
+                  <Link href={sortHref('name')}>
+                    Name <span aria-hidden="true">{sortIcon('name')}</span>
+                  </Link>
                 </th>
+                <th scope="col">Market</th>
+                <th scope="col">Domain</th>
+                <th scope="col">Tier</th>
+                <th scope="col">Strategic importance</th>
+                <th scope="col">May suit</th>
+                <th scope="col" aria-sort={sortDirection('dateOfProfiling')}>
+                  <Link href={sortHref('dateOfProfiling')}>
+                    Last profiled <span aria-hidden="true">{sortIcon('dateOfProfiling')}</span>
+                  </Link>
+                </th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
               {records.map((record) => {
-                const market = typeof record.market === 'object' ? record.market.name : '—'
+                const { action, roles: qualifiedRoles } = profileResults(record.currentResult)
+                const roleLabels = qualifiedRoles.map(
+                  (key) => roles[key] ?? suggestedRoles[key].label,
+                )
+                const hasSubmission = Boolean(record.currentSubmission)
+                const market = typeof record.market === 'object' ? record.market?.name : '—'
                 const specialty =
-                  typeof record.specialty === 'object' ? record.specialty.label : '—'
-                const action =
-                  record.profileStatus === 'submitted' || record.profileStatus === 'needs-update'
-                    ? `/ktls/${record.id}`
-                    : `/ktls/${record.id}/profile`
+                  typeof record.specialty === 'object' ? record.specialty?.label : undefined
                 return (
                   <tr key={record.id}>
-                    <td>
-                      <Link className="ktl-record-link" href={action}>
+                    <th scope="row">
+                      <Link className="hub-record-link" href={profileHref(record)}>
                         {record.name}
                       </Link>
-                      {record.institution && (
-                        <span className="ktl-subline">{record.institution}</span>
-                      )}
-                    </td>
-                    <td>{specialty}</td>
-                    <td>{market}</td>
-                    <td>{record.domain.toUpperCase()}</td>
-                    <td>{record.tier.toUpperCase()}</td>
-                    <td>
-                      <span className={`ktl-status ktl-status-${record.profileStatus}`}>
-                        {label(record.profileStatus)}
+                      <span className="hub-muted hub-row-detail">
+                        {[specialty, record.institution].filter(Boolean).join(' · ')}
                       </span>
-                      {record.profileStatus === 'needs-update' && (
-                        <span className="ktl-subline">New information required</span>
+                      {duplicateNames.includes(record.name) && (
+                        <span className="hub-duplicate">
+                          <span aria-hidden="true">ⓘ</span> Same name as another KTL.
+                        </span>
+                      )}
+                    </th>
+                    <td>{market}</td>
+                    <td>
+                      <span className={`hub-chip hub-domain-${record.domain}`}>
+                        {record.domain.toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="hub-chip hub-tier">{record.tier.toUpperCase()}</span>
+                    </td>
+                    <td>
+                      {action ? (
+                        <span className={`hub-chip hub-action-chip hub-action-${action}`}>
+                          {actions[action] ?? labelForKey(action)}
+                        </span>
+                      ) : (
+                        <span className="hub-muted">
+                          {hasSubmission ? 'Unavailable' : 'Profile not submitted'}
+                        </span>
                       )}
                     </td>
-                    <td>{new Date(record.dateOfProfiling).toLocaleDateString()}</td>
                     <td>
-                      <Link className="ktl-row-action" href={action}>
-                        Open <span aria-hidden="true">→</span>
-                      </Link>
+                      {roleLabels.slice(0, 2).join(', ') || '—'}
+                      {roleLabels.length > 2 && (
+                        <span className="hub-muted" title={roleLabels.slice(2).join(', ')}>
+                          {' '}
+                          +{roleLabels.length - 2}
+                        </span>
+                      )}
+                    </td>
+                    <td className="hub-table-date">
+                      {hasSubmission ? (
+                        formatProfileDate(record.dateOfProfiling)
+                      ) : (
+                        <span className="hub-muted">Never</span>
+                      )}
+                    </td>
+                    <td>
+                      <KTLProfileStatus
+                        status={record.profileStatus}
+                        reviewDue={isReviewDue(record, cutoff)}
+                      />
                     </td>
                   </tr>
                 )
@@ -188,47 +320,59 @@ export function KTLList({
           </table>
         </div>
       ) : (
-        <section className="ktl-empty">
-          <span className="ktl-empty-icon" aria-hidden="true">
-            ⌕
-          </span>
+        <section className="hub-panel hub-directory-empty">
           <h2>
-            {query.q || query.market || query.domain || query.tier || query.status
-              ? 'No matching KTLs'
-              : 'Your KTL list is ready'}
+            {page > 1
+              ? 'No profiles on this page'
+              : filtered
+                ? 'No matching KTLs'
+                : 'No KTL profiles yet'}
           </h2>
-          <p>
-            {query.q || query.market || query.domain || query.tier || query.status
-              ? 'Adjust or clear your filters to see more profiles.'
-              : 'There are no KTL profiles in your assigned markets yet.'}
+          <p className="hub-muted">
+            {page > 1
+              ? 'Return to the first page to see available profiles.'
+              : filtered
+                ? 'Adjust your search or filters to see more profiles.'
+                : 'Add a KTL to start building your profile directory.'}
           </p>
-          {canAdd && (
-            <Link className="ktl-button ktl-button-primary" href="/ktls/new">
-              Add the first KTL
+          {page > 1 ? (
+            <Link className="hub-button hub-button-outline" href={listHref({})}>
+              First page
+            </Link>
+          ) : filtered ? (
+            <Link className="hub-button hub-button-outline" href="/ktls">
+              Clear filters
+            </Link>
+          ) : (
+            <Link className="hub-button" href="/ktls/new">
+              Add KTL
             </Link>
           )}
         </section>
       )}
-      {pages > 1 && (
-        <nav className="ktl-pagination" aria-label="KTL list pages">
+
+      {pages > 1 && page <= pages && (
+        <nav className="hub-pagination" aria-label="KTL profile pages">
           <span>
-            Page {page} of {pages}
+            Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
           </span>
           <div>
-            <button
-              className="ktl-button ktl-button-secondary"
-              disabled={page <= 1}
-              onClick={() => change('page', String(page - 1))}
-            >
-              Previous
-            </button>
-            <button
-              className="ktl-button ktl-button-secondary"
-              disabled={page >= pages}
-              onClick={() => change('page', String(page + 1))}
-            >
-              Next
-            </button>
+            {page > 1 && (
+              <Link
+                className="hub-button hub-button-outline"
+                href={listHref({ page: String(page - 1) })}
+              >
+                Previous
+              </Link>
+            )}
+            {page < pages && (
+              <Link
+                className="hub-button hub-button-outline"
+                href={listHref({ page: String(page + 1) })}
+              >
+                Next
+              </Link>
+            )}
           </div>
         </nav>
       )}

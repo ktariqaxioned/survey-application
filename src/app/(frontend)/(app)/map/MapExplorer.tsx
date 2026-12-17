@@ -23,7 +23,11 @@ export function MapExplorer({
   archetypes: archetypeConfig,
   actions: actionConfig,
   thresholds,
+  initialAction,
+  initialArchetype,
 }: {
+  initialAction: string
+  initialArchetype: string
   entries: Entry[]
   markets: string[]
   archetypes: { key: string; label: string; description: string }[]
@@ -42,8 +46,8 @@ export function MapExplorer({
     [market, setMarket] = useState(''),
     [domain, setDomain] = useState(''),
     [tier, setTier] = useState(''),
-    [action, setAction] = useState(''),
-    [archetype, setArchetype] = useState('')
+    [action, setAction] = useState(initialAction),
+    [archetype, setArchetype] = useState(initialArchetype)
   const filtered = useMemo(
     () =>
       entries.filter((item) => {

@@ -1,0 +1,54 @@
+import type { Ktl } from '@/payload-types'
+
+const icons = {
+  submitted: <path d="m3 8 3 3 7-7" />,
+  draft: <path d="m10.5 2.5 3 3-8 8h-3v-3z" />,
+  review: (
+    <>
+      <path d="M8 2 15 14H1L8 2Z" />
+      <path d="M8 6v3m0 2v1" />
+    </>
+  ),
+  update: (
+    <>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 7v4m0-6v1" />
+    </>
+  ),
+  'not-started': <path d="M4 8h8" />,
+}
+
+const labels = {
+  submitted: 'Submitted',
+  draft: 'Draft',
+  review: 'Review due',
+  update: 'Needs update',
+  'not-started': 'Not started',
+}
+
+export function KTLProfileStatus({
+  status,
+  reviewDue,
+  label,
+}: {
+  status: Ktl['profileStatus']
+  reviewDue?: boolean
+  label?: string
+}) {
+  const key = reviewDue ? 'review' : status === 'needs-update' ? 'update' : status
+  return (
+    <span className={`hub-status hub-status-${key}`}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      >
+        {icons[key]}
+      </svg>
+      {label ?? labels[key]}
+    </span>
+  )
+}

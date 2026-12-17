@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { site } from '@/lib/site'
 import './globals.css'
+import './ktl-workspace.css'
 
 export const metadata: Metadata = {
   title: site.title,
