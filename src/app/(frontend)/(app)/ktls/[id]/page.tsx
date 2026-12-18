@@ -65,12 +65,82 @@ export default async function KTLOverviewPage({ params }: { params: Promise<{ id
       ]
     : []
   const productValue = (value:unknown) => Array.isArray(value) && value.length ? value.map(item => typeof item === 'object' && item && 'label' in item ? item.label : String(item)).join(', ') : 'None recorded'
+  const actionLabel = actionByKey[result.action]?.label ?? pretty(result.action ?? 'Unavailable')
+  const fitLabel = pretty(result.levelFit ?? 'Unavailable')
+  const scoredOn = result.scoredAt ?? submission?.submittedAt
+  const scoreDate = scoredOn ? new Date(scoredOn).toLocaleDateString() : 'Not yet reviewed'
+  const roleNames = ['trainer', 'research', 'digital', 'strategy', 'marketing', 'business']
+
   return <div className="ktl-stack ktl-dashboard">
-    <div className="ktl-breadcrumb"><Link href="/ktls">KTL list</Link><span>/</span><span>{ktl.name}</span></div>
-    <header className="ktl-profile-heading"><div><p className="ktl-eyebrow">KTL DASHBOARD</p><h1>{ktl.name}</h1><p>{specialty} · {market} · {ktl.institution} · {ktl.domain.toUpperCase()} · {ktl.tier.toUpperCase()}</p></div><div className="ktl-profile-actions"><Link className="ktl-button ktl-button-secondary" href={`/ktls/${id}/print`}>Print / Save PDF</Link><Link className="ktl-button ktl-button-secondary" href={`/ktls/${id}/edit`}>Edit details</Link>{(!draft || draftMine || user.role === 'admin') && <Link className="ktl-button ktl-button-primary" href={`/ktls/${id}/profile`}>{submission ? 'Update profile' : 'Start profile'} →</Link>}</div></header>
-    <section className="ktl-identity-strip"><span className={`ktl-status ktl-status-${ktl.profileStatus}`}>{pretty(ktl.profileStatus)}</span><span>Profiled {new Date(ktl.dateOfProfiling).toLocaleDateString()}</span>{result.flaggedForReview && <span className="ktl-flag">⚑ Flagged for review</span>}{draft && <span className="ktl-draft-note">Update in progress by {draftMine ? 'you' : owner}; results below reflect the last submission.</span>}</section>
+    <div className="ktl-breadcrumb"><Link href="/ktls">KTL profiles</Link><span>/</span><span>{ktl.name}</span></div>
+    <section className="hub-profile-card">
+      <header className="hub-profile-head">
+        <div>
+          <p className="hub-kicker">KTL PROFILE</p>
+          <h1>{ktl.name}</h1>
+          <p className="hub-profile-meta">{specialty} <span>·</span> {ktl.institution} <span>·</span> {market}</p>
+          <div className="hub-profile-tags">
+            <span className="hub-tag hub-tag-domain">{ktl.domain.toUpperCase()}</span>
+            <span className="hub-tag hub-tag-tier">{ktl.tier.toUpperCase()}</span>
+            <span className="hub-submitted"><span aria-hidden="true">✓</span> {pretty(ktl.profileStatus)}</span>
+          </div>
+          <p className="hub-profile-review">Last profile review {scoreDate}{submission ? ' · scored with current rules' : ''}</p>
+        </div>
+        <div className="hub-profile-actions">
+          <div className="hub-switch-field">
+            <label htmlFor="ktl-switch">Switch KTL</label>
+            <select id="ktl-switch" defaultValue={String(id)} aria-label="Switch KTL">
+              <option value={String(id)}>{ktl.name} · {specialty}, {market}</option>
+            </select>
+          </div>
+          <div className="hub-profile-buttons">
+            <Link className="hub-button hub-button-outline" href={`/ktls/${id}/edit`}>✎ <span>Update profile</span></Link>
+            <Link className="hub-button" href={`/ktls/${id}/print`}>▣ <span>PDF preview</span></Link>
+          </div>
+        </div>
+      </header>
+      {draft && <div className="hub-profile-notice" role="status"><strong>Profile update in progress.</strong> {draftMine ? 'You are editing this KTL.' : `${owner} is editing this KTL.`} Results below reflect the last submission.</div>}
+    </section>
+    <section className="hub-dashboard-status" aria-label="Profile status">
+      <span className={`hub-stage hub-stage-${result.action ?? 'unknown'}`}>{actionLabel}</span>
+      <span><strong>{fitLabel}</strong> tier fit</span>
+      <span>{Object.values(readiness).filter((item: any) => item?.qualifies).length} of {roleNames.length} roles qualified</span>
+      <span>Plan <strong>{(result.improve ?? []).length ? 'in progress' : 'not set'}</strong></span>
+      <span className="hub-status-next">Next: <Link href={`/ktls/${id}/profile`}>{submission ? 'Update the profile' : 'Complete the profile'}</Link></span>
+    </section>
     {ktl.profileStatus === 'not-started' || !submission ? <section className="ktl-empty"><h2>Profile not submitted</h2><p>Submit the questionnaire to calculate strategic importance and archetype readiness.</p><Link className="ktl-button ktl-button-primary" href={`/ktls/${id}/profile`}>Open questionnaire</Link></section> : <>
-    <section className="ktl-results-top"><div className="ktl-total-cards">{(['influence','advocacy','readiness'] as const).map(key => <article className="ktl-score-card" key={key}><span>{pretty(key)} score</span><strong>{totals[key] ?? 0}<small> / {maxima[key] ?? 0}</small></strong><p>Tier minimum: {minimums[key] ?? 0}</p></article>)}<article className="ktl-score-card"><span>Combined total</span><strong>{totals.combined ?? 0}<small> / {(maxima.influence ?? 0)+(maxima.advocacy ?? 0)}</small></strong><p>Minimum: {minimums.combined ?? 0}</p></article></div><article className={`ktl-action-panel action-${result.action ?? 'unknown'}`}><p className="ktl-eyebrow">STRATEGIC IMPORTANCE</p><h2>{(actionByKey[result.action]?.label ?? pretty(result.action ?? 'Unavailable'))}</h2><p>Thresholds: Influence ≥ {actionThresholds.influence ?? '—'} · Advocacy ≥ {actionThresholds.advocacy ?? '—'}</p><div className="ktl-mini-grid" aria-label={`Action quadrant: ${(actionByKey[result.action]?.label ?? pretty(result.action ?? 'Unavailable'))}`}>{(['engage','activate','monitor','develop'] as const).map(action=><span key={action} className={result.action===action?'is-current':''}>{actionByKey[action]?.label ?? pretty(action)}</span>)}</div><p>{(actionByKey[result.action]?.description ?? ({activate:'Engage through GAIN/SKIN activities and nurture the partnership.',engage:'Build a relevant relationship through science or research.',develop:'Invest against a defined future capability or visibility need.',monitor:'Reassess periodically without major investment.'} as Record<string,string>)[result.action]) ?? 'Action is unavailable because scoring rules are not configured.'}</p><Link href="/map">Explore the KTL Map →</Link></article></section>
+    <section className="hub-dashboard-grid">
+      <article className={`hub-dashboard-card hub-strategic-card action-${result.action ?? 'unknown'}`}>
+        <p className="hub-kicker">Strategic importance</p>
+        <div className="hub-card-split">
+          <div className="hub-quadrant" aria-label={`Strategic importance: ${actionLabel}`}>
+            {(['engage','activate','monitor','develop'] as const).map(action => <span key={action} className={`hub-quadrant-${action} ${result.action === action ? 'is-current' : ''}`}>{actionByKey[action]?.label ?? pretty(action)}</span>)}
+          </div>
+          <div>
+            <h2>{actionLabel}</h2>
+            <p>{actionByKey[result.action]?.description ?? 'Invest against a defined future capability or visibility need.'}</p>
+            <p className="hub-card-detail">Influence {totals.influence ?? 0} of {maxima.influence ?? 0} · Advocacy {totals.advocacy ?? 0} of {maxima.advocacy ?? 0}</p>
+          </div>
+        </div>
+        <p className="hub-decision-note">A decision aid, not a label. Use it with what you know about the KTL.</p>
+        <details className="hub-how"><summary>How this is worked out</summary><p>Strategic importance combines influence and advocacy against the active scoring thresholds.</p></details>
+      </article>
+      <article className="hub-dashboard-card hub-tier-card">
+        <p className="hub-kicker">Tier fit</p>
+        <h2>{fitLabel}{fitLabel !== 'Unavailable' ? ` ${ktl.tier.toUpperCase()}` : ''}</h2>
+        <p>{ktl.tier.toUpperCase()} classification · readiness {totals.readiness ?? 0} of {maxima.readiness ?? 0}. {result.unmetMinimums?.length ? `${result.unmetMinimums.length} minimums are below target.` : 'All applicable minimums are met.'}</p>
+        <div className="hub-tier-scale" aria-label="KTL tier pathway">
+          {(['lt','lmt','apex','edge'] as const).map(tier => <span key={tier} className={ktl.tier === tier ? 'is-current' : ''}><strong>{tier.toUpperCase()}</strong><small>{tier === 'lt' ? 'Build' : tier === 'lmt' ? 'Deliver' : tier === 'apex' ? 'Activate' : 'Co-create'}</small></span>)}
+        </div>
+        <p className="hub-card-detail">Next on the pathway: {ktl.tier === 'edge' ? 'EDGE, Co-create' : 'APEX, Faculty leader'}.</p>
+        <details className="hub-how"><summary>How this is worked out</summary><p>Tier fit compares the current profile with the minimums configured for the active scoring rules.</p></details>
+      </article>
+    </section>
+    <section className="hub-dashboard-card hub-roles-card">
+      <header className="hub-card-header"><div><p className="hub-kicker">Engagement roles</p><h2>May suit {roleNames.filter(name => readiness[name]?.qualifies).slice(0, 2).map(name => archetypeLabels[name]?.toLowerCase()).join(', ') || 'future partnership'}</h2></div><div className="hub-legend"><span><i className="hub-legend-bar" /> Average answer</span><span><i className="hub-legend-line" /> Baseline</span></div></header>
+      <details className="hub-how"><summary>How this is worked out</summary><p>Each role compares the submitted answer average with the role baseline for this KTL.</p></details>
+      <div className="hub-role-list">{roleNames.map(name => { const value = readiness[name] ?? {}; const max = value.maximum || Math.max(detail(name).length * 4, 1); const percent = Math.min(100, ((value.score ?? 0) / max) * 100); const baselinePercent = value.baseline == null ? null : Math.min(100, (value.baseline / max) * 100); return <div className="hub-role" key={name}><div className="hub-role-label"><strong>{archetypeLabels[name]}</strong><span>{value.qualifies ? 'Meets baseline' : 'Below baseline'}</span></div><div className="hub-role-track"><span style={{ width: `${percent}%` }} />{baselinePercent != null && <i style={{ left: `${baselinePercent}%` }} />}</div><div className="hub-role-score">{value.score ?? 0} / {max}</div></div> })}</div>
+    </section>
       <section className="ktl-panel ktl-fit-panel"><header><div><p className="ktl-eyebrow">CURRENT LEVEL FIT</p><h2>{ktl.tier.toUpperCase()} · {pretty(result.levelFit ?? 'Unavailable')}</h2></div><span className={`ktl-fit-pill fit-${result.levelFit ?? 'unknown'}`}>{pretty(result.levelFit ?? 'Unavailable')}</span></header><p>Readiness {totals.readiness ?? 0}/{maxima.readiness ?? 0}{actionThresholds.readinessNextStage != null ? ` · next-stage threshold ${actionThresholds.readinessNextStage}` : ''}. Tier is a people decision; this result does not change the tier.</p>{(result.unmetMinimums ?? []).length ? <ul>{result.unmetMinimums.map((item:any,index:number)=><li key={index}><strong>{item.name ?? item.code}</strong><span>{item.score} points against a minimum of {item.minimum} · {item.reason ?? 'below current tier minimum'}</span></li>)}</ul> : <p className="ktl-success-copy">All applicable question and total minimums are met.</p>}</section>
       <section className="ktl-panel ktl-archetype-panel"><header><div><p className="ktl-eyebrow">ENGAGEMENT ARCHETYPES</p><h2>Readiness across six roles</h2></div><span>Qualified: {archetypes.filter(name=>readiness[name]?.qualifies).length} of 6</span></header><div className="ktl-archetype-grid">{archetypes.map(name=>{const value=readiness[name]??{score:0,maximum:0,baseline:null,result:'not-assessed',qualifies:false};const label=archetypeLabels[name];return <article key={name} className="ktl-archetype-card"><div><h3>{label}</h3><span className={`ktl-fit-pill fit-${value.result}`}>{pretty(value.result)}</span></div><p className="ktl-archetype-description">{archetypeDescriptions[name] ?? archetypeDescription[name]}</p><strong>{value.score} <small>/ {value.maximum ?? detail(name).length*4}</small></strong><p>Current tier baseline: {value.baseline == null ? 'Not assessed' : value.baseline}</p>{value.baseline != null && <p>{value.score < value.baseline ? `${value.baseline-value.score} points below baseline` : value.nextBaseline != null && value.score>=value.nextBaseline ? `Meets next tier baseline (${value.nextBaseline})` : 'Meets current tier baseline'}</p>}{detail(name).length>0 && <details className="ktl-archetype-questions"><summary>Question scores ({detail(name).length})</summary><ul>{detail(name).map((q:any,index:number)=><li key={index}><span>{q.code} · {q.title}</span><strong>{q.points}/4{q.minimum==null?' · N/A minimum':` · minimum ${q.minimum}`}</strong></li>)}</ul></details>}</article>})}</div></section>
       <section className="ktl-two-col"><article className="ktl-panel ktl-list-panel"><header><div><p className="ktl-eyebrow">READINESS PLAN</p><h2>Elements to improve</h2></div><span>{(result.improve??[]).length}</span></header>{(result.improve??[]).length ? <ul>{result.improve.map((item:any,index:number)=><li key={index}><div><strong>{item.title ?? item.code}</strong><span>{archetypeLabels[item.archetype] ?? pretty(item.archetype)}</span></div><span>{item.points} / {item.minimum} minimum</span></li>)}</ul> : <p>There are no recorded gaps against the applicable question minimums.</p>}</article><article className="ktl-panel ktl-list-panel"><header><div><p className="ktl-eyebrow">READINESS PLAN</p><h2>Strengths to leverage</h2></div><span>{(result.strengthen??[]).length}</span></header>{(result.strengthen??[]).length ? <ul>{result.strengthen.map((item:any,index:number)=><li key={index}><div><strong>{item.title ?? item.code}</strong><span>{archetypeLabels[item.archetype] ?? pretty(item.archetype)}</span></div><span>{item.points} points</span></li>)}</ul> : <p>No questions currently meet the next tier minimum (EDGE strength requires level 4).</p>}</article></section>
