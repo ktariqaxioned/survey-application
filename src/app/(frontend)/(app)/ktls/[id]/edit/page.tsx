@@ -5,15 +5,18 @@ import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser, permittedMarketIDs } from '@/access/ktl'
 import { KTLDetailsForm } from '../../KTLDetailsForm'
+import { hubCrumb } from '../../ktlUi'
 
 export const metadata = { title: 'Edit KTL details | KTL Excellence Hub' }
 export default async function EditKTLPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
   if (!ktlUser({ user } as never))
     return (
-      <section className="hub-panel">
-        <h1>Access unavailable</h1>
-        <Link href="/ktls">Return to the KTL list</Link>
+      <section className="border border-[#d6d6d6] bg-white p-6">
+        <h1 className="font-serif text-3xl text-[#101114]">Access unavailable</h1>
+        <Link className="text-[#181b21] underline" href="/ktls">
+          Return to the KTL list
+        </Link>
       </section>
     )
   const { id: rawID } = await params
@@ -53,15 +56,17 @@ export default async function EditKTLPage({ params }: { params: Promise<{ id: st
     }),
   ])
   return (
-    <div className="hub-add">
-      <p className="hub-crumb">
+    <div className="max-w-[1040px]">
+      <p className={hubCrumb}>
         <Link href="/ktls">KTL profiles</Link> / <Link href={`/ktls/${id}`}>{ktl.name}</Link> / Edit
         details
       </p>
-      <header className="hub-heading hub-add-head">
+      <header className="mb-5">
         <div>
-          <h1>Edit KTL details</h1>
-          <p>Keep the identity and classification information current.</p>
+          <h1 className="mb-1.5 font-serif text-[clamp(34px,3.1vw,51px)] leading-[1.08] font-normal tracking-[-0.025em] text-[#101114]">
+            Edit KTL details
+          </h1>
+          <p className="text-[#646464]">Keep the identity and classification information current.</p>
         </div>
       </header>
       <KTLDetailsForm

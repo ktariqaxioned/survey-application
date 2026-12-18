@@ -97,6 +97,29 @@ export async function saveKTLDetails(
   }
 }
 
+export async function saveProfilingDate(ktlID: number, dateOfProfiling: string): Promise<KTLFormState> {
+  const user = await requireUser()
+  if (user.active === false) return { error: 'You do not have access to KTL records.' }
+  if (!Number.isSafeInteger(ktlID) || ktlID < 1) return { error: 'This profile link is invalid.' }
+  if (!dateOfProfiling || Number.isNaN(Date.parse(dateOfProfiling)))
+    return { error: 'Choose a valid profiling date.' }
+  const payload = await getPayload({ config })
+  try {
+    await payload.update({
+      collection: 'ktls',
+      id: ktlID,
+      data: { dateOfProfiling },
+      user,
+      overrideAccess: false,
+    })
+    revalidatePath(`/ktls/${ktlID}`)
+    revalidatePath(`/ktls/${ktlID}/profile`)
+    return { message: 'Profiling date saved.' }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Could not save the profiling date.' }
+  }
+}
+
 export async function saveProfileDraft(
   _previous: KTLFormState,
   data: FormData,

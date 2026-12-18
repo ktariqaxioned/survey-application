@@ -5,15 +5,19 @@ import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser, relationID } from '@/access/ktl'
 import { ProfileQuestionnaire } from './ProfileQuestionnaire'
+import { cn } from '@/lib/utils'
+import { hubButton, hubCrumb } from '../../ktlUi'
 
 export const metadata = { title: 'Profile questionnaire | KTL Excellence Hub' }
 export default async function KTLProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
   if (!ktlUser({ user } as never))
     return (
-      <section className="ktl-panel">
-        <h1>Access unavailable</h1>
-        <Link href="/ktls">Return to the KTL list</Link>
+      <section className="border border-[#d6d6d6] bg-white p-6">
+        <h1 className="font-serif text-3xl text-[#101114]">Access unavailable</h1>
+        <Link className="text-[#181b21] underline" href="/ktls">
+          Return to the KTL list
+        </Link>
       </section>
     )
   const { id: rawID } = await params
@@ -26,46 +30,72 @@ export default async function KTLProfilePage({ params }: { params: Promise<{ id:
   } catch {
     notFound()
   }
-  const [questionResults, draftResults, latestSubmissionResults, products] = await Promise.all([
-    payload.find({
-      collection: 'ktl-questions',
-      where: { active: { equals: true } },
-      user,
-      overrideAccess: false,
-      depth: 0,
-      pagination: false,
-      sort: 'order',
-    }),
-    payload.find({
-      collection: 'ktl-profile-drafts',
-      where: { ktl: { equals: id } },
-      user,
-      overrideAccess: false,
-      depth: 1,
-      limit: 1,
-    }),
-    payload.find({
-      collection: 'ktl-submissions',
-      where: { ktl: { equals: id } },
-      user,
-      overrideAccess: false,
-      depth: 0,
-      limit: 1,
-      sort: '-submittedAt',
-    }),
-    payload.find({
-      collection: 'ktl-reference-lists',
-      where: { active: { equals: true } },
-      user,
-      overrideAccess: false,
-      depth: 0,
-      limit: 500,
-    }),
-  ])
-  const questions = questionResults.docs.filter(
-    (question) =>
-      question.domain === 'both' || question.domain === ktl.domain || ktl.domain === 'both',
-  )
+  const [questionResults, scoringQuestions, draftResults, latestSubmissionResults, products, rules] =
+    await Promise.all([
+      payload.find({
+        collection: 'ktl-questions',
+        where: { active: { equals: true } },
+        user,
+        overrideAccess: false,
+        depth: 0,
+        pagination: false,
+        sort: 'order',
+      }),
+      payload.find({
+        collection: 'ktl-questions',
+        where: { active: { equals: true } },
+        overrideAccess: true,
+        depth: 0,
+        pagination: false,
+        sort: 'order',
+      }),
+      payload.find({
+        collection: 'ktl-profile-drafts',
+        where: { ktl: { equals: id } },
+        user,
+        overrideAccess: false,
+        depth: 1,
+        limit: 1,
+      }),
+      payload.find({
+        collection: 'ktl-submissions',
+        where: { ktl: { equals: id } },
+        user,
+        overrideAccess: false,
+        depth: 0,
+        limit: 1,
+        sort: '-submittedAt',
+      }),
+      payload.find({
+        collection: 'ktl-reference-lists',
+        where: { active: { equals: true } },
+        user,
+        overrideAccess: false,
+        depth: 0,
+        limit: 500,
+      }),
+      payload.find({
+        collection: 'ktl-scoring-rules',
+        sort: '-version',
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      }),
+    ])
+  const scoringByID = new Map(scoringQuestions.docs.map((question) => [question.id, question]))
+  const questions = questionResults.docs
+    .filter(
+      (question) =>
+        question.domain === 'both' || question.domain === ktl.domain || ktl.domain === 'both',
+    )
+    .map((question) => {
+      const scoring = scoringByID.get(question.id)
+      return {
+        ...question,
+        scoreGroup: scoring?.scoreGroup ?? 'readiness',
+        archetype: scoring?.archetype ?? 'trainer',
+      }
+    })
   const draft = draftResults.docs[0]
   const submission = latestSubmissionResults.docs[0]
   const previousProducts = submission
@@ -81,56 +111,42 @@ export default async function KTLProfilePage({ params }: { params: Promise<{ id:
       ? draft.editor.name || draft.editor.email
       : 'Another user'
   const readOnly = Boolean(draft && relationID(draft.editor) !== user.id && user.role !== 'admin')
+  const specialty = typeof ktl.specialty === 'object' ? ktl.specialty.label : 'Specialty'
+  const marketName = typeof ktl.market === 'object' ? ktl.market.name : 'Assigned market'
   if (questions.length === 0)
     return (
-      <section className="ktl-stack">
-        <div className="ktl-breadcrumb">
-          <Link href="/ktls">KTL list</Link>
-          <span>/</span>
-          <span>{ktl.name}</span>
-        </div>
-        <section className="ktl-empty">
-          <h1>Questionnaire unavailable</h1>
-          <p>There are no active questions configured. Contact your administrator.</p>
-          <Link className="ktl-button ktl-button-secondary" href={`/ktls/${id}`}>
-            Return to profile
-          </Link>
-        </section>
+      <section className="border border-[#d6d6d6] bg-white p-6">
+        <h1 className="font-serif text-3xl text-[#101114]">Questionnaire unavailable</h1>
+        <p className="my-3 text-[#646464]">
+          There are no active questions configured. Contact your administrator.
+        </p>
+        <Link
+          className={cn(
+            'inline-flex items-center justify-center no-underline',
+            hubButton({ tone: 'outline' }),
+          )}
+          href={`/ktls/${id}`}
+        >
+          Return to profile
+        </Link>
       </section>
     )
   return (
-    <div className="ktl-stack ktl-questionnaire-page">
-      <div className="ktl-breadcrumb">
-        <Link href="/ktls">KTL list</Link>
-        <span>/</span>
-        <Link href={`/ktls/${id}`}>{ktl.name}</Link>
-        <span>/</span>
-        <span>Profile</span>
-      </div>
-      <header className="ktl-page-heading">
-        <div>
-          <p className="ktl-eyebrow">KTL PROFILE</p>
-          <h1>Assess {ktl.name}</h1>
-          <p>
-            Choose one answer level for each question. Use current evidence and complete all
-            required questions.
-          </p>
-        </div>
-        <span className="ktl-domain-chip">{ktl.domain.toUpperCase()}</span>
-      </header>
-      <div className="ktl-guidance">
-        <strong>Record only relevant information.</strong>
-        <span>Follow applicable privacy, governance and compliance requirements.</span>
-      </div>
+    <div>
+      <p className={hubCrumb}>
+        <Link href="/ktls">KTL profiles</Link> / <Link href={`/ktls/${id}`}>{ktl.name}</Link> / Profile
+      </p>
       <ProfileQuestionnaire
-        ktlID={id}
-        name={ktl.name}
-        domain={ktl.domain}
-        market={
-          typeof ktl.market === 'object'
-            ? ktl.market
-            : ({ id: ktl.market, name: 'Assigned market' } as never)
-        }
+        ktl={{
+          id,
+          name: ktl.name,
+          specialty,
+          institution: ktl.institution,
+          market: marketName,
+          domain: ktl.domain,
+          tier: ktl.tier,
+          dateOfProfiling: ktl.dateOfProfiling,
+        }}
         questions={questions}
         draft={draft}
         priorAnswers={submission?.answers ?? []}
@@ -138,6 +154,11 @@ export default async function KTLProfilePage({ params }: { params: Promise<{ id:
         previousProducts={previousProducts}
         draftOwner={readOnly ? owner : undefined}
         readOnly={readOnly}
+        hasHistory={Boolean(submission)}
+        thresholds={{
+          influence: rules.docs[0]?.influenceThreshold ?? 7,
+          advocacy: rules.docs[0]?.advocacyThreshold ?? 8,
+        }}
       />
     </div>
   )
