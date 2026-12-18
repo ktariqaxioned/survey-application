@@ -6,6 +6,7 @@ import {
   microsoftAuthorizeUrl,
   microsoftOAuthCookieHeader,
   microsoftOAuthCookies,
+  microsoftOAuthStartUrl,
   microsoftRedirectUri,
   microsoftReturnPath,
   readMicrosoftAuthConfig,
@@ -15,6 +16,11 @@ export async function GET(request: Request) {
   const auth = readMicrosoftAuthConfig()
   if (!auth) {
     return NextResponse.redirect(new URL('/login?error=unconfigured', request.url))
+  }
+
+  const bounce = microsoftOAuthStartUrl(auth, request.url)
+  if (bounce) {
+    return NextResponse.redirect(bounce)
   }
 
   const oauth = createMicrosoftOAuthRequest()
@@ -36,6 +42,10 @@ export async function GET(request: Request) {
     microsoftOAuthCookieHeader(microsoftOAuthCookies.verifier, oauth.verifier),
   )
   response.headers.append('Set-Cookie', microsoftOAuthCookieHeader(microsoftOAuthCookies.nonce, oauth.nonce))
+  response.headers.append(
+    'Set-Cookie',
+    microsoftOAuthCookieHeader(microsoftOAuthCookies.redirect, redirectUri),
+  )
   response.headers.append(
     'Set-Cookie',
     returnTo

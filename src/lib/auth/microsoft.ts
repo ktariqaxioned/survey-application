@@ -4,7 +4,7 @@ import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
 
 const tenantIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const oauthCookiePath = '/api/auth/microsoft'
+const oauthCookiePath = '/'
 const oauthCookieMaxAge = 600
 
 export const microsoftOAuthCookies = {
@@ -12,6 +12,7 @@ export const microsoftOAuthCookies = {
   verifier: 'ms-oauth-verifier',
   nonce: 'ms-oauth-nonce',
   next: 'ms-oauth-next',
+  redirect: 'ms-oauth-redirect',
 } as const
 
 export const microsoftLoginErrors = {
@@ -90,6 +91,18 @@ export function readMicrosoftAuthConfig(env: MicrosoftEnv = currentMicrosoftEnv(
 export function microsoftRedirectUri(config: MicrosoftAuthConfig, requestUrl: string): string {
   if (config.redirectUri) return config.redirectUri
   return new URL('/api/auth/microsoft/callback', requestUrl).href
+}
+
+/** When the configured redirect host differs from this request, bounce first so cookies stick. */
+export function microsoftOAuthStartUrl(config: MicrosoftAuthConfig, requestUrl: string): string | null {
+  if (!config.redirectUri) return null
+  const configuredOrigin = new URL(config.redirectUri).origin
+  const requestOrigin = new URL(requestUrl).origin
+  if (configuredOrigin === requestOrigin) return null
+  const bounce = new URL('/api/auth/microsoft', configuredOrigin)
+  const next = new URL(requestUrl).searchParams.get('next')
+  if (next) bounce.searchParams.set('next', next)
+  return bounce.href
 }
 
 export function microsoftReturnPath(value: string | null): '/admin' | null {
@@ -237,11 +250,26 @@ export async function exchangeMicrosoftCode(args: {
       body,
     },
   )
+  const json: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new Error(`Microsoft token exchange failed (${response.status})`)
+    const detail =
+      json && typeof json === 'object'
+        ? [
+            'error' in json && typeof json.error === 'string' ? json.error : null,
+            'error_description' in json && typeof json.error_description === 'string'
+              ? json.error_description
+              : null,
+          ]
+            .filter(Boolean)
+            .join(': ')
+        : null
+    throw new Error(
+      detail
+        ? `Microsoft token exchange failed (${response.status}): ${detail}`
+        : `Microsoft token exchange failed (${response.status})`,
+    )
   }
 
-  const json: unknown = await response.json()
   if (!json || typeof json !== 'object' || !('id_token' in json) || typeof json.id_token !== 'string') {
     throw new Error('Microsoft token response did not include an ID token')
   }

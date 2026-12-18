@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 
 import { signInWithMicrosoft } from '@/lib/auth/microsoftSignIn'
 import {
@@ -30,8 +32,19 @@ export async function GET(request: Request) {
   const expectedState = readRequestCookie(request, microsoftOAuthCookies.state)
   const verifier = readRequestCookie(request, microsoftOAuthCookies.verifier)
   const nonce = readRequestCookie(request, microsoftOAuthCookies.nonce)
+  const savedRedirect = readRequestCookie(request, microsoftOAuthCookies.redirect)
   const returnedState = url.searchParams.get('state') ?? ''
+
   if (!expectedState || !verifier || !nonce || !safeEqual(expectedState, returnedState)) {
+    const payload = await getPayload({ config })
+    payload.logger.error({
+      msg: 'Microsoft OAuth state cookies missing or mismatched',
+      hasState: Boolean(expectedState),
+      hasVerifier: Boolean(verifier),
+      hasNonce: Boolean(nonce),
+      stateMatched: Boolean(expectedState && safeEqual(expectedState, returnedState)),
+      host: url.host,
+    })
     return finish(request, '/login?error=failed')
   }
 
@@ -47,7 +60,7 @@ export async function GET(request: Request) {
     code,
     codeVerifier: verifier,
     nonce,
-    redirectUri: microsoftRedirectUri(auth, request.url),
+    redirectUri: savedRedirect || microsoftRedirectUri(auth, request.url),
     returnToAdmin: readRequestCookie(request, microsoftOAuthCookies.next) === '/admin',
   })
 

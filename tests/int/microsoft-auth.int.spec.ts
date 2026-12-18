@@ -6,6 +6,7 @@ import {
   microsoftAuthorizeUrl,
   microsoftCodeChallenge,
   microsoftLoginErrorMessage,
+  microsoftOAuthStartUrl,
   microsoftReturnPath,
   readMicrosoftAuthConfig,
   readMicrosoftIdentity,
@@ -96,5 +97,18 @@ describe('Microsoft sign-in', () => {
     expect(microsoftLoginErrorMessage('javascript:alert(1)')).toBeUndefined()
     expect(safeEqual('abc', 'abc')).toBe(true)
     expect(safeEqual('abc', 'abcd')).toBe(false)
+  })
+
+  it('bounces OAuth start onto the configured redirect host', () => {
+    const config = {
+      clientId: 'client',
+      clientSecret: 'secret',
+      tenantId,
+      redirectUri: 'http://localhost:3000/api/auth/microsoft/callback',
+    }
+    expect(microsoftOAuthStartUrl(config, 'http://192.168.1.185:3000/api/auth/microsoft?next=/admin')).toBe(
+      'http://localhost:3000/api/auth/microsoft?next=%2Fadmin',
+    )
+    expect(microsoftOAuthStartUrl(config, 'http://localhost:3000/api/auth/microsoft')).toBeNull()
   })
 })

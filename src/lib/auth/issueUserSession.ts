@@ -1,6 +1,12 @@
-import { randomUUID } from 'node:crypto'
-
-import { generatePayloadCookie, getFieldsToSign, jwtSign, type Payload } from 'payload'
+import {
+  createLocalReq,
+  generatePayloadCookie,
+  getFieldsToSign,
+  jwtSign,
+  type Payload,
+  type TypedUser,
+} from 'payload'
+import { addSessionToUser } from 'payload/shared'
 
 import type { User } from '@/payload-types'
 
@@ -9,48 +15,48 @@ export async function issueUserSession(payload: Payload, user: User): Promise<st
   const auth = collection?.config.auth
   if (!auth) throw new Error('Users collection is not auth-enabled.')
 
-  const now = new Date()
-  const tokenExpiration = auth.tokenExpiration ?? 7200
-  const sessions = Array.isArray(user.sessions) ? user.sessions : []
-  const liveSessions = sessions
-    .filter((session) => new Date(session.expiresAt).getTime() > now.getTime())
-    .map((session) => ({
-      id: session.id,
-      createdAt: session.createdAt ? new Date(session.createdAt) : now,
-      expiresAt: new Date(session.expiresAt),
-    }))
-
-  let sid: string | undefined
-  if (auth.useSessions !== false) {
-    sid = randomUUID()
-    liveSessions.push({
-      id: sid,
-      createdAt: now,
-      expiresAt: new Date(now.getTime() + tokenExpiration * 1000),
-    })
-  }
-
-  await payload.db.updateOne({
-    id: user.id,
+  const req = await createLocalReq({}, payload)
+  const fresh = await payload.findByID({
     collection: 'users',
-    data: {
-      sessions: liveSessions,
-      lastSignInAt: now.toISOString(),
-    },
-    returning: false,
+    id: user.id,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+
+  const sessionUser = {
+    ...fresh,
+    collection: 'users',
+  } as TypedUser
+
+  const { sid } = await addSessionToUser({
+    collectionConfig: collection.config,
+    payload,
+    req,
+    user: sessionUser,
+  })
+
+  await payload.update({
+    collection: 'users',
+    id: fresh.id,
+    data: { lastSignInAt: new Date().toISOString() },
+    depth: 0,
+    overrideAccess: true,
+    context: { skipMicrosoftSessionHooks: true },
+    req,
   })
 
   const fieldsToSign = getFieldsToSign({
     collectionConfig: collection.config,
-    email: user.email,
+    email: fresh.email,
     sid,
-    user,
+    user: sessionUser,
   })
 
   const { token } = await jwtSign({
     fieldsToSign,
     secret: payload.secret,
-    tokenExpiration,
+    tokenExpiration: auth.tokenExpiration ?? 7200,
   })
 
   return generatePayloadCookie({
