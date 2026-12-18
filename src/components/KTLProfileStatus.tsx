@@ -15,6 +15,12 @@ const icons = {
       <path d="M8 7v4m0-6v1" />
     </>
   ),
+  editing: (
+    <>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 5v3.5l2 1.2" />
+    </>
+  ),
   'not-started': <path d="M4 8h8" />,
 }
 
@@ -23,6 +29,7 @@ const labels = {
   draft: 'Draft',
   review: 'Review due',
   update: 'Needs update',
+  editing: 'Being edited',
   'not-started': 'Not started',
 }
 
@@ -30,12 +37,20 @@ export function KTLProfileStatus({
   status,
   reviewDue,
   label,
+  editing,
 }: {
   status: Ktl['profileStatus']
   reviewDue?: boolean
   label?: string
+  editing?: boolean
 }) {
-  const key = reviewDue ? 'review' : status === 'needs-update' ? 'update' : status
+  const key = reviewDue
+    ? 'review'
+    : editing
+      ? 'editing'
+      : status === 'needs-update'
+        ? 'update'
+        : status
   return (
     <span className={`hub-status hub-status-${key}`}>
       <svg

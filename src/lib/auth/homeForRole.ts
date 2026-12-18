@@ -1,7 +1,6 @@
 import type { User } from '@/payload-types'
 
-export function homeForRole(role: User['role']): '/ktls' | '/dashboard' {
-  return role === 'admin' || role === 'country' || role === 'regional' || role === 'global'
-    ? '/ktls'
-    : '/dashboard'
+/** Temporary: all roles land in the KTL hub. */
+export function homeForRole(_role: User['role']): '/overview' {
+  return '/overview'
 }

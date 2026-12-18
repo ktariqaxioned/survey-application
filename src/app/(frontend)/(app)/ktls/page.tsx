@@ -57,7 +57,10 @@ export default async function KTLListPage({
   if (domain) where.push({ domain: { equals: domain } })
   if (tier) where.push({ tier: { equals: tier } })
   if (status === 'review-due') where.push(reviewDueWhere(cutoff))
-  else if (status) where.push({ profileStatus: { equals: status } })
+  else if (status === 'scored') {
+    where.push({ profileStatus: { in: ['submitted', 'needs-update'] } })
+    where.push({ currentSubmission: { exists: true } })
+  } else if (status) where.push({ profileStatus: { equals: status } })
   if (search) {
     const specialties = await payload.find({
       collection: 'ktl-reference-lists',

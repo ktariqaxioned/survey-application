@@ -15,45 +15,38 @@ export const relationID = (value: unknown): number | undefined => {
   return Number.isSafeInteger(number) && number > 0 ? number : undefined
 }
 
-const ids = (values: ScopedUser['markets']): number[] =>
-  (values ?? []).map(relationID).filter((id): id is number => id !== undefined)
+// Temporary: any active signed-in user can use the KTL hub (role/market gates off).
+const hasSessionAccess = (user: ScopedUser | null | undefined): user is ScopedUser =>
+  Boolean(user && user.active !== false)
 
 export const ktlUser = (req: PayloadRequest): ScopedUser | undefined => {
   const user = req.user as ScopedUser | null
-  return user &&
-    user.active !== false &&
-    ['country', 'regional', 'global', 'admin'].includes(user.role ?? '')
-    ? user
-    : undefined
+  return hasSessionAccess(user) ? user : undefined
 }
 
 export async function currentKTLUser(req: PayloadRequest): Promise<ScopedUser | undefined> {
   const sessionUser = req.user as ScopedUser | null
   if (!sessionUser?.id) return undefined
   try {
-    const user = await req.payload.findByID({ collection: 'users', id: sessionUser.id, depth: 0, overrideAccess: true, req }) as ScopedUser
-    return user.active !== false && ['country', 'regional', 'global', 'admin'].includes(user.role ?? '') ? user : undefined
-  } catch { return undefined }
+    const user = (await req.payload.findByID({
+      collection: 'users',
+      id: sessionUser.id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })) as ScopedUser
+    return hasSessionAccess(user) ? user : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export const adminOnly: Access = async ({ req }) => (await currentKTLUser(req))?.role === 'admin'
 
 export async function permittedMarketIDs(req: PayloadRequest): Promise<number[] | true> {
   const user = await currentKTLUser(req)
-  if (!user) return []
-  if (user.role === 'admin' || user.role === 'global') return true
-  if (user.role === 'country') return ids(user.markets)
-  const regionIDs = ids(user.regions)
-  if (!regionIDs.length) return []
-  const markets = await req.payload.find({
-    collection: 'ktl-markets',
-    where: { region: { in: regionIDs } },
-    pagination: false,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  })
-  return markets.docs.map(({ id }) => id)
+  // Temporary: skip country/regional market scoping.
+  return user ? true : []
 }
 
 export async function assertMarketAccess(

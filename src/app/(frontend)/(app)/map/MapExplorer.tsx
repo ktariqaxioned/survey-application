@@ -25,9 +25,11 @@ export function MapExplorer({
   thresholds,
   initialAction,
   initialArchetype,
+  initialMarket = '',
 }: {
   initialAction: string
   initialArchetype: string
+  initialMarket?: string
   entries: Entry[]
   markets: string[]
   archetypes: { key: string; label: string; description: string }[]
@@ -43,7 +45,7 @@ export function MapExplorer({
     actionConfig.map((item) => [item.key, item.description]),
   )
   const [search, setSearch] = useState(''),
-    [market, setMarket] = useState(''),
+    [market, setMarket] = useState(initialMarket),
     [domain, setDomain] = useState(''),
     [tier, setTier] = useState(''),
     [action, setAction] = useState(initialAction),

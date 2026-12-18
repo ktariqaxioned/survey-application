@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { Logout } from '@/components/Logout'
-import { labelForKey, marketScope } from '@/lib/ktl/display'
 
 const navigation = [
   { href: '/overview', label: 'Overview' },
@@ -17,16 +16,19 @@ const navigation = [
 export function KTLWorkspace({
   children,
   role,
+  roleLabel,
+  scope,
   name,
   email,
 }: {
   children: ReactNode
   role: string
+  roleLabel: string
+  scope: string
   name?: string | null
   email: string
 }) {
   const pathname = usePathname()
-  const scope = marketScope(role)
 
   const navLink = (href: string, label: string) => (
     <Link
@@ -55,7 +57,7 @@ export function KTLWorkspace({
           <summary>
             <strong>{name || email}</strong>
             <span>
-              {labelForKey(role)} · {scope}
+              {roleLabel} · {scope}
             </span>
           </summary>
           <div className="hub-account-menu">

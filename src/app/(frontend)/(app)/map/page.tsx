@@ -9,7 +9,11 @@ export const metadata = { title: 'Map | KTL Excellence Hub' }
 export default async function MapPage({
   searchParams,
 }: {
-  searchParams: Promise<{ action?: string | string[]; archetype?: string | string[] }>
+  searchParams: Promise<{
+    action?: string | string[]
+    archetype?: string | string[]
+    market?: string | string[]
+  }>
 }) {
   const user=await requireUser()
   if(!ktlUser({user} as never)) return <section className="ktl-panel"><h1>Access unavailable</h1></section>
@@ -24,5 +28,30 @@ export default async function MapPage({
   const params = await searchParams
   const initialAction = actionKeys.find((key) => key === params.action) ?? ''
   const initialArchetype = roleKeys.find((key) => key === params.archetype) ?? ''
-  return <MapExplorer key={`${initialAction}:${initialArchetype}`} initialAction={initialAction} initialArchetype={initialArchetype} entries={entries} markets={markets} archetypes={archetypes.docs.map(item=>({key:item.key,label:item.label,description:item.description}))} actions={actions.docs.map(item=>({key:item.key,label:item.label,description:item.description}))} thresholds={{influence:rule?.influenceThreshold??7,advocacy:rule?.advocacyThreshold??8}}/>
+  const initialMarket =
+    typeof params.market === 'string' && markets.includes(params.market) ? params.market : ''
+  return (
+    <MapExplorer
+      key={`${initialAction}:${initialArchetype}:${initialMarket}`}
+      initialAction={initialAction}
+      initialArchetype={initialArchetype}
+      initialMarket={initialMarket}
+      entries={entries}
+      markets={markets}
+      archetypes={archetypes.docs.map((item) => ({
+        key: item.key,
+        label: item.label,
+        description: item.description,
+      }))}
+      actions={actions.docs.map((item) => ({
+        key: item.key,
+        label: item.label,
+        description: item.description,
+      }))}
+      thresholds={{
+        influence: rule?.influenceThreshold ?? 7,
+        advocacy: rule?.advocacyThreshold ?? 8,
+      }}
+    />
+  )
 }

@@ -176,6 +176,7 @@ export function KTLList({
                 <option value="">All statuses</option>
                 <option value="not-started">Not started</option>
                 <option value="draft">Draft</option>
+                <option value="scored">Submitted and scored</option>
                 <option value="submitted">Submitted</option>
                 <option value="needs-update">Needs update</option>
                 <option value="review-due">Review due</option>
