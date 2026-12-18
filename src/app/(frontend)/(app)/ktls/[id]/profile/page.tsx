@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser, relationID } from '@/access/ktl'
+import { roleKeys, suggestedRoles } from '@/lib/ktl/display'
 import { ProfileQuestionnaire } from './ProfileQuestionnaire'
 import { cn } from '@/lib/utils'
 import { hubButton, hubCrumb } from '../../ktlUi'
@@ -30,8 +31,16 @@ export default async function KTLProfilePage({ params }: { params: Promise<{ id:
   } catch {
     notFound()
   }
-  const [questionResults, scoringQuestions, draftResults, latestSubmissionResults, products, rules] =
-    await Promise.all([
+  const [
+    questionResults,
+    scoringQuestions,
+    draftResults,
+    latestSubmissionResults,
+    products,
+    rules,
+    archetypes,
+    actions,
+  ] = await Promise.all([
       payload.find({
         collection: 'ktl-questions',
         where: { active: { equals: true } },
@@ -81,7 +90,41 @@ export default async function KTLProfilePage({ params }: { params: Promise<{ id:
         depth: 0,
         overrideAccess: true,
       }),
+      payload.find({
+        collection: 'ktl-archetypes',
+        where: { active: { equals: true } },
+        user,
+        overrideAccess: false,
+        depth: 0,
+        pagination: false,
+      }),
+      payload.find({
+        collection: 'ktl-actions',
+        where: { active: { equals: true } },
+        user,
+        overrideAccess: false,
+        depth: 0,
+        pagination: false,
+      }),
     ])
+  const roles = Object.fromEntries(
+    roleKeys.map((key) => {
+      const item = archetypes.docs.find((archetype) => archetype.key === key)
+      return [
+        key,
+        {
+          label: item?.label ?? suggestedRoles[key].label,
+          description: item?.description ?? suggestedRoles[key].description,
+        },
+      ]
+    }),
+  ) as typeof suggestedRoles
+  const actionLabels = Object.fromEntries(
+    (['activate', 'engage', 'develop', 'monitor'] as const).map((key) => {
+      const item = actions.docs.find((action) => action.key === key)
+      return [key, item?.label ?? key.charAt(0).toUpperCase() + key.slice(1)]
+    }),
+  ) as Record<'activate' | 'engage' | 'develop' | 'monitor', string>
   const scoringByID = new Map(scoringQuestions.docs.map((question) => [question.id, question]))
   const questions = questionResults.docs
     .filter(
@@ -155,6 +198,8 @@ export default async function KTLProfilePage({ params }: { params: Promise<{ id:
         draftOwner={readOnly ? owner : undefined}
         readOnly={readOnly}
         hasHistory={Boolean(submission)}
+        roles={roles}
+        actionLabels={actionLabels}
         thresholds={{
           influence: rules.docs[0]?.influenceThreshold ?? 7,
           advocacy: rules.docs[0]?.advocacyThreshold ?? 8,

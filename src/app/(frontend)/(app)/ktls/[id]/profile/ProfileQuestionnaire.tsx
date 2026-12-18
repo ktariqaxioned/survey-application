@@ -5,8 +5,7 @@ import { ChevronDown, Pencil } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KtlProfileDraft, KtlQuestion, KtlReferenceList } from '@/payload-types'
 import { saveProfileDraft, saveProfilingDate, submitKTLProfile } from '../../actions'
-import { suggestedRoles, roleKeys } from '@/lib/ktl/display'
-import { questionnaireCopy, tierLabel, tierNames } from '@/lib/ktl/questionnaireCopy'
+import { roleKeys, suggestedRoles, tierLabel, tierNames } from '@/lib/ktl/display'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -67,6 +66,8 @@ export function ProfileQuestionnaire({
   draftOwner,
   readOnly,
   hasHistory,
+  roles,
+  actionLabels,
   thresholds,
 }: {
   ktl: {
@@ -87,6 +88,8 @@ export function ProfileQuestionnaire({
   draftOwner?: string
   readOnly: boolean
   hasHistory: boolean
+  roles: typeof suggestedRoles
+  actionLabels: Record<'activate' | 'engage' | 'develop' | 'monitor', string>
   thresholds: { influence: number; advocacy: number }
 }) {
   const initial = draft?.answers?.length ? draft.answers : priorAnswers
@@ -145,15 +148,22 @@ export function ProfileQuestionnaire({
     }
     const highInfluence = influence >= thresholds.influence
     const highAdvocacy = advocacy >= thresholds.advocacy
-    const action = highInfluence
+    const actionKey: 'activate' | 'engage' | 'develop' | 'monitor' = highInfluence
       ? highAdvocacy
-        ? 'Activate'
-        : 'Engage'
+        ? 'activate'
+        : 'engage'
       : highAdvocacy
-        ? 'Develop'
-        : 'Monitor'
-    return { influence, advocacy, influenceMax, action, fitting }
-  }, [answers, grouped, questions, thresholds.advocacy, thresholds.influence])
+        ? 'develop'
+        : 'monitor'
+    return {
+      influence,
+      advocacy,
+      influenceMax,
+      action: actionLabels[actionKey],
+      actionKey,
+      fitting,
+    }
+  }, [actionLabels, answers, grouped, questions, thresholds.advocacy, thresholds.influence])
 
   const stepIndex = steps.indexOf(step)
   const currentQuestions = step === 'supp' ? [] : grouped[step]
@@ -169,7 +179,7 @@ export function ProfileQuestionnaire({
       ? saved.map((entry) => (typeof entry === 'number' ? entry : entry.id))
       : []
   }
-  const quadTone = live.action.toLowerCase() as 'activate' | 'engage' | 'develop' | 'monitor'
+  const quadTone = live.actionKey
 
   const persistDraft = async (form = formRef.current) => {
     if (!form || readOnly) return
@@ -426,7 +436,7 @@ export function ProfileQuestionnaire({
                 const done = group.filter((question) => answers[question.id] !== undefined).length
                 return {
                   value: key,
-                  label: `${index + 1}. ${suggestedRoles[key].label} (${done}/${group.length})`,
+                  label: `${index + 1}. ${roles[key].label} (${done}/${group.length})`,
                 }
               })}
               onValueChange={(value) => {
@@ -445,7 +455,7 @@ export function ProfileQuestionnaire({
                   const label =
                     key === 'supp'
                       ? `${index + 1}. Supplementary`
-                      : `${index + 1}. ${suggestedRoles[key].label} (${grouped[key].filter((question) => answers[question.id] !== undefined).length}/${grouped[key].length})`
+                      : `${index + 1}. ${roles[key].label} (${grouped[key].filter((question) => answers[question.id] !== undefined).length}/${grouped[key].length})`
                   return (
                     <SelectItem key={key} value={key} className="rounded-none">
                       {label}
@@ -536,7 +546,7 @@ export function ProfileQuestionnaire({
                   >
                     <span className="flex gap-1.5 text-[13px] font-bold text-[#101114]">
                       <em className="font-normal text-[#646464] not-italic">{index + 1}</em>
-                      {key === 'supp' ? 'Supplementary' : suggestedRoles[key].label}
+                      {key === 'supp' ? 'Supplementary' : roles[key].label}
                     </span>
                     <small className="text-xs text-[#646464]">
                       {key === 'supp' ? 'Not scored' : `${done}/${group.length}`}
@@ -556,27 +566,27 @@ export function ProfileQuestionnaire({
         >
           <p className={hubKicker}>Role group {Math.min(stepIndex + 1, 6)} of 6</p>
           <h2 className="font-serif text-2xl leading-[30px] font-normal text-black">
-            {step === 'supp' ? 'Trainer' : suggestedRoles[step].label}
+            {step === 'supp' ? roles.trainer.label : roles[step].label}
           </h2>
           <p className="mt-1.5 text-[#646464]">
-            {step === 'supp' ? suggestedRoles.trainer.description : suggestedRoles[step].description}.
-            Pick the level that best matches the evidence you have. Not sure? Mark it “Not assessed”
-            rather than guessing low.
+            {(step === 'supp' ? roles.trainer.description : roles[step].description).replace(
+              /\.$/,
+              '',
+            )}
+            . Pick the level that best matches the evidence you have. Not sure? Mark it “Not
+            assessed” rather than guessing low.
           </p>
         </div>
         <div className="border border-[#d6d6d6] bg-white px-8 py-2 max-[720px]:px-4">
           {currentQuestions.map((question) => {
-            const copy = questionnaireCopy[question.title]
-            const prompt = copy?.help || question.helpText || question.description || question.title
-            const levels =
-              copy?.scale ??
-              ([
-                [question.answerLevels.level0],
-                [question.answerLevels.level1],
-                [question.answerLevels.level2],
-                [question.answerLevels.level3],
-                [question.answerLevels.level4],
-              ] as [string, string?][])
+            const prompt = question.helpText || question.description || question.title
+            const levels = [
+              [question.answerLevels.level0],
+              [question.answerLevels.level1],
+              [question.answerLevels.level2],
+              [question.answerLevels.level3],
+              [question.answerLevels.level4],
+            ] as [string, string?][]
             const number = questions.findIndex((item) => item.id === question.id) + 1
             return (
               <article
@@ -822,7 +832,7 @@ export function ProfileQuestionnaire({
                 Next:{' '}
                 {steps[stepIndex + 1] === 'supp'
                   ? 'Supplementary'
-                  : suggestedRoles[steps[stepIndex + 1] as (typeof roleKeys)[number]].label}
+                  : roles[steps[stepIndex + 1] as (typeof roleKeys)[number]].label}
               </Button>
             ) : (
               <Button

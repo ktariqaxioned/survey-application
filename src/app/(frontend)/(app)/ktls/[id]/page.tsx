@@ -56,7 +56,14 @@ export default async function KTLOverviewPage({ params }: { params: Promise<{ id
   const specialty = typeof ktl.specialty === 'object' ? ktl.specialty.label : 'Specialty'
   const activityList = Array.isArray(result.suggestedActivities) ? result.suggestedActivities : activities.docs.filter(activity => readiness[activity.archetype]?.qualifies && (activity.domain === 'both' || activity.domain === ktl.domain || ktl.domain === 'both')).map(activity => ({name:activity.name,archetype:activity.archetype,domain:activity.domain}))
   const detail = (name:string) => breakdown.filter(item => item.archetype === name)
-  const products: [string, unknown][] = [['Competitor products',submission.competitorProducts],['Galderma Ax',submission.axProducts],['Galderma Cx',submission.cxProducts],['Galderma Rx',submission.rxProducts]]
+  const products: [string, unknown][] = submission
+    ? [
+        ['Competitor products', submission.competitorProducts],
+        ['Galderma Ax', submission.axProducts],
+        ['Galderma Cx', submission.cxProducts],
+        ['Galderma Rx', submission.rxProducts],
+      ]
+    : []
   const productValue = (value:unknown) => Array.isArray(value) && value.length ? value.map(item => typeof item === 'object' && item && 'label' in item ? item.label : String(item)).join(', ') : 'None recorded'
   return <div className="ktl-stack ktl-dashboard">
     <div className="ktl-breadcrumb"><Link href="/ktls">KTL list</Link><span>/</span><span>{ktl.name}</span></div>

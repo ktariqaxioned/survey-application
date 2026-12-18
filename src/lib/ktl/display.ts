@@ -21,6 +21,20 @@ export const suggestedRoles = {
 
 export const roleKeys = Object.keys(suggestedRoles) as KtlArchetype['key'][]
 
+export const tierNames = {
+  lt: 'Local trainer',
+  lmt: 'Local mentor trainer',
+  ascent: 'Accelerated development',
+  apex: 'Faculty leader',
+  edge: 'Strategic advisory group',
+} as const
+
+export function tierLabel(tier: string, domain: string) {
+  if (domain === 'skin' && tier === 'lt') return 'LE'
+  if (domain === 'skin' && tier === 'lmt') return 'LME'
+  return tier.toUpperCase()
+}
+
 export function labelForKey(key: string) {
   return key.charAt(0).toUpperCase() + key.slice(1)
 }
