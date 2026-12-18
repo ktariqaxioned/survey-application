@@ -22,6 +22,9 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    components: {
+      beforeLogin: ['@/components/MicrosoftAdminLogin#MicrosoftAdminLogin'],
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },

@@ -152,6 +152,10 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name: string;
+  /**
+   * Microsoft Entra object ID. Set when this person signs in with Microsoft.
+   */
+  microsoftId?: string | null;
   role: 'user' | 'country' | 'regional' | 'global' | 'admin';
   markets?: (number | KtlMarket)[] | null;
   regions?: (number | KtlRegion)[] | null;
@@ -646,6 +650,7 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  microsoftId?: T;
   role?: T;
   markets?: T;
   regions?: T;

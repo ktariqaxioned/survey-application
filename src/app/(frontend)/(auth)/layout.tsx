@@ -1,18 +1,30 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 
-import { SiteHeader } from '@/components/SiteHeader'
 import { getCurrentUser } from '@/lib/auth/getCurrentUser'
 import { homeForRole } from '@/lib/auth/homeForRole'
-import { site } from '@/lib/site'
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser()
   if (user) redirect(homeForRole(user.role))
+
   return (
-    <>
-      <SiteHeader isAdmin={false} isSignedIn={false} title={site.title} />
-      <main className="mx-auto w-full max-w-md px-5 py-10 sm:py-16">{children}</main>
-    </>
+    <div className="hub">
+      <a className="hub-skip" href="#auth-content">
+        Skip to content
+      </a>
+      <header className="hub-masthead hub-masthead-solo">
+        <Link href="/" className="hub-brand">
+          <span>KTL Excellence Hub</span>
+          <span className="hub-brand-credit">
+            Powered by <strong>Galderma</strong>
+          </span>
+        </Link>
+      </header>
+      <main className="hub-auth-main" id="auth-content">
+        {children}
+      </main>
+    </div>
   )
 }

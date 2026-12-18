@@ -146,7 +146,7 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     group: 'KTL governance',
-    defaultColumns: ['name', 'email', 'role', 'markets', 'regions', 'active', 'lastSignInAt'],
+    defaultColumns: ['name', 'email', 'role', 'markets', 'regions', 'active', 'microsoftId', 'lastSignInAt'],
   },
   auth: {
     cookies: {
@@ -167,6 +167,21 @@ export const Users: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+    },
+    {
+      name: 'microsoftId',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'Microsoft Entra object ID. Set when this person signs in with Microsoft.',
+      },
+      access: {
+        create: () => false,
+        update: () => false,
+      },
     },
     {
       name: 'role',
