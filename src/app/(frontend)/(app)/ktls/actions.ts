@@ -9,7 +9,6 @@ import { relationID } from '@/access/ktl'
 
 export type KTLFormState = { error?: string; message?: string; fieldErrors?: Record<string, string> }
 
-const roles = new Set(['country', 'regional', 'global', 'admin'])
 const value = (data: FormData, key: string) => String(data.get(key) ?? '').trim()
 
 export async function saveKTLDetails(
@@ -17,7 +16,7 @@ export async function saveKTLDetails(
   data: FormData,
 ): Promise<KTLFormState> {
   const user = await requireUser()
-  if (!roles.has(user.role)) return { error: 'You do not have access to KTL records.' }
+  if (user.active === false) return { error: 'You do not have access to KTL records.' }
   const id = Number(value(data, 'id'))
   const payload = await getPayload({ config })
   const parsed = {
@@ -29,6 +28,7 @@ export async function saveKTLDetails(
     tier: value(data, 'tier'),
     dateOfProfiling: value(data, 'dateOfProfiling'),
   }
+  if (!parsed.dateOfProfiling) parsed.dateOfProfiling = new Date().toISOString().slice(0, 10)
   const errors: Record<string, string> = {}
   if (!parsed.name) errors.name = 'Enter the KTL name.'
   if (!Number.isSafeInteger(parsed.specialty) || parsed.specialty < 1)
@@ -102,7 +102,7 @@ export async function saveProfileDraft(
   data: FormData,
 ): Promise<KTLFormState> {
   const user = await requireUser()
-  if (!roles.has(user.role)) return { error: 'You do not have access to KTL profiles.' }
+  if (user.active === false) return { error: 'You do not have access to KTL profiles.' }
   const ktlID = Number(value(data, 'ktl'))
   const payload = await getPayload({ config })
   try {
@@ -189,7 +189,7 @@ export async function submitKTLProfile(
   data: FormData,
 ): Promise<KTLFormState> {
   const user = await requireUser()
-  if (!roles.has(user.role)) return { error: 'You do not have access to submit KTL profiles.' }
+  if (user.active === false) return { error: 'You do not have access to submit KTL profiles.' }
   const ktlID = Number(value(data, 'ktl'))
   const payload = await getPayload({ config })
   try {

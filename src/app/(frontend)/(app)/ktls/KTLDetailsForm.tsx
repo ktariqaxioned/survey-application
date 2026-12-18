@@ -1,20 +1,35 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useMemo, useState } from 'react'
 import type { Ktl, KtlMarket, KtlReferenceList } from '@/payload-types'
 import { saveKTLDetails, type KTLFormState } from './actions'
+
+const CLASSIFICATIONS = [
+  ['lt', 'LT / LE · Local trainer'],
+  ['lmt', 'LMT / LME · Local mentor trainer'],
+  ['ascent', 'ASCENT · accelerated development (GAIN only)'],
+  ['apex', 'APEX · Faculty leader'],
+  ['edge', 'EDGE · Strategic advisory group'],
+] as const
+
+const DOMAINS = [
+  ['gain', 'GAIN · aesthetic injectors'],
+  ['skin', 'SKIN · dermatologists'],
+] as const
 
 export function KTLDetailsForm({
   ktl,
   markets,
   specialties,
   allowedMarketIDs,
+  questionCount,
 }: {
   ktl?: Ktl
   markets: KtlMarket[]
   specialties: KtlReferenceList[]
   allowedMarketIDs: number[] | true
+  questionCount?: number
 }) {
   const [state, action, pending] = useActionState(saveKTLDetails, {} as KTLFormState)
   const marketID = typeof ktl?.market === 'object' ? ktl.market.id : ktl?.market
@@ -26,54 +41,74 @@ export function KTLDetailsForm({
     allowedMarketIDs === true
       ? markets
       : markets.filter((market) => allowedMarketIDs.includes(market.id))
+  const defaultSpecialty =
+    specialtyID ??
+    specialties.find((item) => item.label === 'Plastic Surgeon')?.id ??
+    specialties[0]?.id ??
+    ''
+  const defaultMarket = marketID ?? availableMarkets[0]?.id ?? ''
+  const [domain, setDomain] = useState(ktl?.domain ?? 'gain')
+  const [tier, setTier] = useState(ktl?.tier ?? 'lt')
+  const domainOptions = useMemo(() => {
+    const options: [string, string][] = [...DOMAINS]
+    if (ktl?.domain === 'both') options.push(['both', 'Both · GAIN and SKIN'])
+    return options
+  }, [ktl?.domain])
+  const questionsCopy = questionCount
+    ? `Every KTL is asked all ${questionCount} questions. Questions that don't count for their domain are marked and left out of the scores.`
+    : "Every KTL is asked all profile questions. Questions that don't count for their domain are marked and left out of the scores."
+
   return (
-    <form action={action} className="ktl-form ktl-panel">
+    <form action={action} className="hub-add-form">
       <input type="hidden" name="id" value={ktl?.id ?? ''} />
+      {!ktl && <input type="hidden" name="dateOfProfiling" value={selectedDate} />}
       {state.error && (
-        <p role="alert" className="ktl-alert ktl-alert-error">
+        <p role="alert" className="hub-add-alert">
           {state.error}
         </p>
       )}
-      <div className="ktl-form-grid">
-        <label className="ktl-field">
-          <span>
-            Full name <b>*</b>
-          </span>
+      <div className="hub-add-grid">
+        <label className="hub-add-field hub-add-name">
+          <span>Name of KTL</span>
           <input
             name="name"
             required
             defaultValue={ktl?.name ?? ''}
             autoComplete="off"
-            placeholder="e.g. Dr Alex Morgan"
+            aria-invalid={Boolean(state.fieldErrors?.name)}
+            aria-describedby={state.fieldErrors?.name ? 'ktl-name-error' : undefined}
           />
-          {state.fieldErrors?.name && <small role="alert">{state.fieldErrors.name}</small>}
+          {state.fieldErrors?.name && (
+            <small id="ktl-name-error" role="alert">
+              {state.fieldErrors.name}
+            </small>
+          )}
         </label>
-        <label className="ktl-field">
-          <span>
-            Specialty <b>*</b>
-          </span>
-          <select name="specialty" required defaultValue={specialtyID ?? ''}>
-            <option value="" disabled>
-              Select specialty
-            </option>
+        <label className="hub-add-field">
+          <span>Specialty</span>
+          <select
+            name="specialty"
+            required
+            defaultValue={defaultSpecialty}
+            aria-invalid={Boolean(state.fieldErrors?.specialty)}
+          >
             {specialties.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
               </option>
             ))}
           </select>
-          {state.fieldErrors?.specialty && (
-            <small role="alert">{state.fieldErrors.specialty}</small>
-          )}
+          {state.fieldErrors?.specialty && <small role="alert">{state.fieldErrors.specialty}</small>}
         </label>
-        <label className="ktl-field">
-          <span>
-            Market <b>*</b>
-          </span>
-          <select name="market" required defaultValue={marketID ?? ''} disabled={Boolean(ktl)}>
-            <option value="" disabled>
-              Select market
-            </option>
+        <label className="hub-add-field">
+          <span>Market</span>
+          <select
+            name="market"
+            required
+            defaultValue={defaultMarket}
+            disabled={Boolean(ktl)}
+            aria-invalid={Boolean(state.fieldErrors?.market)}
+          >
             {availableMarkets.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -83,76 +118,85 @@ export function KTLDetailsForm({
           {ktl && (
             <>
               <input type="hidden" name="market" value={marketID} />
-              <small>Market changes are managed by an administrator.</small>
+              <em>Market changes are managed by an administrator.</em>
             </>
           )}
           {state.fieldErrors?.market && <small role="alert">{state.fieldErrors.market}</small>}
         </label>
-        <label className="ktl-field">
-          <span>
-            Institution <b>*</b>
-          </span>
+        <label className="hub-add-field">
+          <span>Institution</span>
           <input
             name="institution"
             required
             defaultValue={ktl?.institution ?? ''}
-            placeholder="Hospital, clinic or institution"
+            aria-invalid={Boolean(state.fieldErrors?.institution)}
           />
           {state.fieldErrors?.institution && (
             <small role="alert">{state.fieldErrors.institution}</small>
           )}
         </label>
-        <label className="ktl-field">
-          <span>
-            Domain <b>*</b>
-          </span>
-          <select name="domain" required defaultValue={ktl?.domain ?? ''}>
-            <option value="" disabled>
-              Select domain
-            </option>
-            <option value="gain">GAIN</option>
-            <option value="skin">SKIN</option>
-            <option value="both">Both</option>
-          </select>
-          {state.fieldErrors?.domain && <small role="alert">{state.fieldErrors.domain}</small>}
-        </label>
-        <label className="ktl-field">
-          <span>
-            Current tier <b>*</b>
-          </span>
-          <select name="tier" required defaultValue={ktl?.tier ?? ''}>
-            <option value="" disabled>
-              Select tier
-            </option>
-            {['lt', 'lmt', 'ascent', 'apex', 'edge'].map((tier) => (
-              <option
-                key={tier}
-                value={tier}
-                disabled={tier === 'ascent' && ktl?.domain === 'skin'}
-              >
-                {tier.toUpperCase()}
-              </option>
-            ))}
-          </select>
-          {state.fieldErrors?.tier && <small role="alert">{state.fieldErrors.tier}</small>}
-        </label>
-        <label className="ktl-field">
-          <span>
-            Date of profiling <b>*</b>
-          </span>
-          <input type="date" name="dateOfProfiling" required defaultValue={selectedDate} />
-          {state.fieldErrors?.dateOfProfiling && (
-            <small role="alert">{state.fieldErrors.dateOfProfiling}</small>
-          )}
-        </label>
+        {ktl && (
+          <label className="hub-add-field">
+            <span>Date of profiling</span>
+            <input
+              type="date"
+              name="dateOfProfiling"
+              required
+              defaultValue={selectedDate}
+              aria-invalid={Boolean(state.fieldErrors?.dateOfProfiling)}
+            />
+            {state.fieldErrors?.dateOfProfiling && (
+              <small role="alert">{state.fieldErrors.dateOfProfiling}</small>
+            )}
+          </label>
+        )}
       </div>
-      <div className="ktl-form-actions">
-        <Link className="ktl-button ktl-button-secondary" href={ktl ? `/ktls/${ktl.id}` : '/ktls'}>
+      <fieldset className="hub-add-domain">
+        <legend>Domain: where does the individual create greatest value?</legend>
+        <div className="hub-add-domain-options">
+          {domainOptions.map(([value, label]) => (
+            <label key={value} className="hub-add-chip">
+              <input
+                type="radio"
+                name="domain"
+                value={value}
+                checked={domain === value}
+                onChange={() => {
+                  setDomain(value as typeof domain)
+                  if (value === 'skin' && tier === 'ascent') setTier('lt')
+                }}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="hub-add-hint">{questionsCopy}</p>
+        {state.fieldErrors?.domain && <small role="alert">{state.fieldErrors.domain}</small>}
+      </fieldset>
+      <label className="hub-add-field hub-add-class">
+        <span>KTL classification (current)</span>
+        <select
+          name="tier"
+          required
+          value={tier}
+          onChange={(event) => setTier(event.target.value as typeof tier)}
+          aria-invalid={Boolean(state.fieldErrors?.tier)}
+        >
+          {CLASSIFICATIONS.map(([value, label]) => (
+            <option key={value} value={value} disabled={value === 'ascent' && domain === 'skin'}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <em>What role does the individual play in the ecosystem? ASCENT is for GAIN only.</em>
+        {state.fieldErrors?.tier && <small role="alert">{state.fieldErrors.tier}</small>}
+      </label>
+      <div className="hub-add-actions">
+        <Link className="hub-button hub-button-outline" href={ktl ? `/ktls/${ktl.id}` : '/ktls'}>
           Cancel
         </Link>
-        <button className="ktl-button ktl-button-primary" disabled={pending}>
-          {pending ? 'Saving…' : ktl ? 'Save details' : 'Save and continue'}{' '}
-          <span aria-hidden="true">→</span>
+        <button className="hub-button" disabled={pending}>
+          {pending ? 'Saving…' : ktl ? 'Save details' : 'Save and start profile'}
         </button>
       </div>
     </form>

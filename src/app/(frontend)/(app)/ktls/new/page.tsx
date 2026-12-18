@@ -10,7 +10,7 @@ export default async function NewKTLPage() {
   const user = await requireUser()
   if (!ktlUser({ user } as never))
     return (
-      <section className="ktl-panel">
+      <section className="hub-panel">
         <h1>Access unavailable</h1>
         <p>Your account cannot add KTL records.</p>
         <Link href="/ktls">Return to the KTL list</Link>
@@ -18,7 +18,7 @@ export default async function NewKTLPage() {
     )
   const payload = await getPayload({ config })
   const allowed = await permittedMarketIDs({ user, payload } as never)
-  const [markets, specialties] = await Promise.all([
+  const [markets, specialties, questions] = await Promise.all([
     payload.find({
       collection: 'ktl-markets',
       where: { active: { equals: true } },
@@ -37,32 +37,39 @@ export default async function NewKTLPage() {
       limit: 100,
       sort: 'label',
     }),
+    payload.count({
+      collection: 'ktl-questions',
+      where: { active: { equals: true } },
+      user,
+      overrideAccess: false,
+    }),
   ])
   if (allowed !== true && !allowed.length)
     return (
-      <section className="ktl-panel">
+      <section className="hub-panel">
         <h1>No market assigned</h1>
         <p>Your administrator must assign at least one market before you can add a KTL.</p>
       </section>
     )
   return (
-    <div className="ktl-stack">
-      <div className="ktl-breadcrumb">
-        <Link href="/ktls">KTL list</Link>
-        <span>/</span>
-        <span>Add KTL</span>
-      </div>
-      <header className="ktl-page-heading">
+    <div className="hub-add">
+      <p className="hub-crumb">
+        <Link href="/ktls">KTL profiles</Link> / Add KTL
+      </p>
+      <header className="hub-heading hub-add-head">
         <div>
-          <p className="ktl-eyebrow">NEW PROFILE</p>
           <h1>Add a KTL</h1>
-          <p>Start with the KTL’s profile details. You’ll add assessment answers next.</p>
+          <p>
+            Start with who they are. You'll answer the profile questions next. Nothing is scored
+            until you submit.
+          </p>
         </div>
       </header>
       <KTLDetailsForm
         markets={markets.docs}
         specialties={specialties.docs}
         allowedMarketIDs={allowed}
+        questionCount={questions.totalDocs}
       />
     </div>
   )

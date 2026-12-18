@@ -11,7 +11,7 @@ export default async function EditKTLPage({ params }: { params: Promise<{ id: st
   const user = await requireUser()
   if (!ktlUser({ user } as never))
     return (
-      <section className="ktl-panel">
+      <section className="hub-panel">
         <h1>Access unavailable</h1>
         <Link href="/ktls">Return to the KTL list</Link>
       </section>
@@ -27,7 +27,7 @@ export default async function EditKTLPage({ params }: { params: Promise<{ id: st
     notFound()
   }
   const allowed = await permittedMarketIDs({ user, payload } as never)
-  const [markets, specialties] = await Promise.all([
+  const [markets, specialties, questions] = await Promise.all([
     payload.find({
       collection: 'ktl-markets',
       user,
@@ -45,19 +45,21 @@ export default async function EditKTLPage({ params }: { params: Promise<{ id: st
       limit: 100,
       sort: 'label',
     }),
+    payload.count({
+      collection: 'ktl-questions',
+      where: { active: { equals: true } },
+      user,
+      overrideAccess: false,
+    }),
   ])
   return (
-    <div className="ktl-stack">
-      <div className="ktl-breadcrumb">
-        <Link href="/ktls">KTL list</Link>
-        <span>/</span>
-        <Link href={`/ktls/${id}`}>{ktl.name}</Link>
-        <span>/</span>
-        <span>Edit details</span>
-      </div>
-      <header className="ktl-page-heading">
+    <div className="hub-add">
+      <p className="hub-crumb">
+        <Link href="/ktls">KTL profiles</Link> / <Link href={`/ktls/${id}`}>{ktl.name}</Link> / Edit
+        details
+      </p>
+      <header className="hub-heading hub-add-head">
         <div>
-          <p className="ktl-eyebrow">PROFILE DETAILS</p>
           <h1>Edit KTL details</h1>
           <p>Keep the identity and classification information current.</p>
         </div>
@@ -67,6 +69,7 @@ export default async function EditKTLPage({ params }: { params: Promise<{ id: st
         markets={markets.docs}
         specialties={specialties.docs}
         allowedMarketIDs={allowed}
+        questionCount={questions.totalDocs}
       />
     </div>
   )
