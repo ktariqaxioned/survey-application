@@ -1,0 +1,53 @@
+---
+description: Mandatory UI standards — shadcn/ui + Tailwind CSS only
+alwaysApply: true
+---
+
+# UI: shadcn/ui + Tailwind CSS
+
+Every UI change must be modern, minimal, responsive, accessible, and consistent. Prefer existing patterns over one-off styling.
+
+**Preserve existing UI.** When adding shadcn or refactoring, match the current look (colors, spacing, typography, layout). Do not redesign screens unless asked.
+
+## Stack (mandatory)
+
+- **Primary library**: shadcn/ui. Prefer existing shadcn components over custom UI.
+- **Styling**: Tailwind CSS only. No inline styles, CSS modules, or styled-components.
+- **Do not** introduce Bootstrap, MUI, Chakra, Ant Design, or any other UI library.
+- Do not recreate buttons, inputs, forms, dialogs, sheets, dropdowns, tables, cards, tabs, tooltips, or popovers when shadcn already provides them.
+
+## Styling
+
+- Use `cn()` for conditional classes; use `cva` for reusable variants.
+- Prefer component variants over hand-styled instances.
+- Prefer semantic theme tokens over hardcoded colors: `background`, `foreground`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `input`, `ring`, `card`, `popover`.
+- Support light and dark themes. Keep radius, shadows, spacing, and typography consistent.
+- Mobile-first responsive utilities (`sm`, `md`, `lg`, `xl`, `2xl`). Avoid horizontal overflow.
+
+## Before implementing
+
+1. Check whether a shadcn component already exists; reuse it.
+2. Follow existing theme tokens and layout patterns.
+3. Style with Tailwind; verify responsive behavior and accessibility (semantic HTML, keyboard nav, ARIA).
+
+## Examples
+
+```tsx
+// ❌ BAD — custom button + hardcoded color
+<button style={{ background: '#3b82f6' }} className="px-4 py-2">Save</button>
+
+// ✅ GOOD — shadcn + tokens
+import { Button } from '@/components/ui/button'
+<Button variant="default" size="default">Save</Button>
+```
+
+```tsx
+// ❌ BAD — another UI library or CSS module
+import { Button } from '@mui/material'
+import styles from './Card.module.css'
+
+// ✅ GOOD — composable shadcn + cn()
+import { cn } from '@/lib/utils'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+<Card className={cn('w-full', className)}>...</Card>
+```

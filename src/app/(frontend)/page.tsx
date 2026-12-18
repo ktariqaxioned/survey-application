@@ -1,32 +1,43 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
-import { SiteHeader } from '@/components/SiteHeader'
-import { PageShell } from '@/components/PageShell'
 import { getCurrentUser } from '@/lib/auth/getCurrentUser'
 import { homeForRole } from '@/lib/auth/homeForRole'
-import { site } from '@/lib/site'
 
 export default async function HomePage() {
   const user = await getCurrentUser()
   if (user) redirect(homeForRole(user.role))
 
   return (
-    <>
-      <SiteHeader isAdmin={false} isSignedIn={false} title={site.title} />
-      <PageShell>
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{site.title}</h1>
-        <p className="mt-4 max-w-lg text-lg leading-relaxed text-slate-600">{site.description}</p>
-        <Link
-          className="mt-8 inline-flex rounded-lg bg-teal-800 px-5 py-3 font-medium text-white hover:bg-teal-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-800"
-          href="/register"
-        >
-          Create account
+    <div className="hub">
+      <a className="hub-skip" href="#home-content">
+        Skip to content
+      </a>
+      <header className="hub-masthead hub-masthead-solo">
+        <Link href="/" className="hub-brand">
+          <span>KTL Excellence Hub</span>
+          <span className="hub-brand-credit">
+            Powered by <strong>Galderma</strong>
+          </span>
         </Link>
-        <Link className="ml-6 font-medium text-teal-800 hover:underline" href="/login">
-          Log in
-        </Link>
-      </PageShell>
-    </>
+      </header>
+      <main className="hub-auth-main" id="home-content">
+        <section className="hub-auth-panel">
+          <p className="hub-kicker">Welcome</p>
+          <h1>Get started</h1>
+          <p className="hub-muted">
+            Log in or create an account to access KTL profiles and market overview.
+          </p>
+          <div className="hub-auth-form">
+            <Link className="hub-button hub-auth-full" href="/register">
+              Create account
+            </Link>
+            <Link className="hub-button hub-button-outline hub-auth-full" href="/login">
+              Log in
+            </Link>
+          </div>
+        </section>
+      </main>
+    </div>
   )
 }
