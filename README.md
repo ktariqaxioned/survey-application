@@ -1,4 +1,4 @@
-# Survey Application
+# KTL Excellence Hub
 
 ## Local development
 

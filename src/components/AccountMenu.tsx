@@ -41,7 +41,7 @@ export function AccountMenu({ email, isAdmin, name }: AccountMenuProps) {
           <p className="truncate font-semibold text-slate-900">{name}</p>
           <p className="mt-0.5 truncate text-sm text-slate-600">{email}</p>
           <span className="mt-3 inline-flex rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800">
-            {isAdmin ? 'Administrator' : 'Survey respondent'}
+            {isAdmin ? 'Administrator' : 'User'}
           </span>
         </div>
         <div className="p-2">

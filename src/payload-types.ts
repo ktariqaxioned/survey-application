@@ -69,8 +69,6 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
-    surveys: Survey;
-    submissions: Submission;
     'ktl-regions': KtlRegion;
     'ktl-markets': KtlMarket;
     'ktl-reference-lists': KtlReferenceList;
@@ -92,8 +90,6 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    surveys: SurveysSelect<false> | SurveysSelect<true>;
-    submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
     'ktl-regions': KtlRegionsSelect<false> | KtlRegionsSelect<true>;
     'ktl-markets': KtlMarketsSelect<false> | KtlMarketsSelect<true>;
     'ktl-reference-lists': KtlReferenceListsSelect<false> | KtlReferenceListsSelect<true>;
@@ -223,53 +219,6 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "surveys".
- */
-export interface Survey {
-  id: number;
-  title: string;
-  description?: string | null;
-  questions?:
-    | {
-        prompt: string;
-        type: 'text' | 'textarea' | 'select' | 'multiselect';
-        options?:
-          | {
-              label: string;
-              id?: string | null;
-            }[]
-          | null;
-        required?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  status: 'draft' | 'published' | 'closed';
-  startsAt: string;
-  endsAt: string;
-  creator: number | User;
-  allowDuplicateSubmissions?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "submissions".
- */
-export interface Submission {
-  id: number;
-  survey: number | Survey;
-  user: number | User;
-  answers: {
-    question: string;
-    prompt: string;
-    type: 'text' | 'textarea' | 'select' | 'multiselect';
-    value: string;
-    id?: string | null;
-  }[];
-  submittedAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -547,14 +496,6 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
-        relationTo: 'surveys';
-        value: number | Survey;
-      } | null)
-    | ({
-        relationTo: 'submissions';
-        value: number | Submission;
-      } | null)
-    | ({
         relationTo: 'ktl-regions';
         value: number | KtlRegion;
       } | null)
@@ -692,53 +633,6 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "surveys_select".
- */
-export interface SurveysSelect<T extends boolean = true> {
-  title?: T;
-  description?: T;
-  questions?:
-    | T
-    | {
-        prompt?: T;
-        type?: T;
-        options?:
-          | T
-          | {
-              label?: T;
-              id?: T;
-            };
-        required?: T;
-        id?: T;
-      };
-  status?: T;
-  startsAt?: T;
-  endsAt?: T;
-  creator?: T;
-  allowDuplicateSubmissions?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "submissions_select".
- */
-export interface SubmissionsSelect<T extends boolean = true> {
-  survey?: T;
-  user?: T;
-  answers?:
-    | T
-    | {
-        question?: T;
-        prompt?: T;
-        type?: T;
-        value?: T;
-        id?: T;
-      };
-  submittedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

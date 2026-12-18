@@ -1,4 +1,4 @@
 export const site = {
-  title: 'Survey Application',
-  description: 'Log in or create an account to access your survey dashboard.',
+  title: 'KTL Excellence Hub',
+  description: 'Log in or create an account to access KTL profiles and market overview.',
 }

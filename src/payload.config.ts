@@ -7,8 +7,6 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
-import { Surveys } from './collections/Surveys'
-import { Submissions } from './collections/Submissions'
 import { Regions, Markets, ReferenceLists, KTLActivities, KTLArchetypes, KTLActions } from './collections/KTLCatalog'
 import { KTLs } from './collections/KTLs'
 import { KTLProfileDrafts, KTLSubmissions } from './collections/KTLProfiles'
@@ -32,8 +30,6 @@ export default buildConfig({
   collections: [
     Users,
     Media,
-    Surveys,
-    Submissions,
     Regions,
     Markets,
     ReferenceLists,
