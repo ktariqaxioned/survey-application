@@ -2,73 +2,146 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { Search, X } from 'lucide-react'
 import type { Ktl } from '@/payload-types'
+import { roleKeys, tierLabel } from '@/lib/ktl/display'
+import {
+  groupMapScores,
+  mapBounds,
+  mapScore,
+  quadrantPosition,
+  type MapResult,
+  type MapScore,
+} from './map-data'
+import styles from './map.module.css'
 
-type Entry = Ktl & { result: Record<string, any>; marketLabel: string }
-const archetypes = ['trainer', 'research', 'digital', 'strategy', 'marketing', 'business']
-const names: Record<string, string> = {
-  trainer: 'Trainer',
-  research: 'Research Partner',
-  digital: 'Digital Contributor',
-  strategy: 'Strategy Adviser',
-  marketing: 'Marketing Partner',
-  business: 'Business Adviser',
+type Entry = Pick<Ktl, 'id' | 'name' | 'domain' | 'tier' | 'institution' | 'specialty'> & {
+  result: MapResult
+  marketLabel: string
 }
-const actions = ['engage', 'activate', 'monitor', 'develop']
+type Definition = { key: string; label: string; description: string }
+type View = 'map' | 'action' | 'role'
+const quadrants = ['engage', 'activate', 'monitor', 'develop'] as const
+const listOrder = ['activate', 'engage', 'develop', 'monitor'] as const
+const descriptions = {
+  engage: 'High influence · lower advocacy',
+  activate: 'High influence · high advocacy',
+  monitor: 'Lower influence · lower advocacy',
+  develop: 'Lower influence · high advocacy',
+}
 const pretty = (value: string) =>
   value.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+const views = [
+  { key: 'map', label: 'Map' },
+  { key: 'action', label: 'List by strategic importance' },
+  { key: 'role', label: 'List by role' },
+] as const
+
+function ProfileRow({
+  item,
+  duplicate,
+  showScores = false,
+  action,
+}: {
+  item: Entry
+  duplicate: boolean
+  showScores?: boolean
+  action?: string
+}) {
+  const totals = mapScore(item.result)
+  const specialty = typeof item.specialty === 'object' ? item.specialty.label : ''
+  return (
+    <li className={styles.profile}>
+      <Link href={`/ktls/${item.id}`}>{item.name}</Link>
+      <span>
+        {[tierLabel(item.tier, item.domain), specialty, item.institution, item.marketLabel]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      {showScores && totals && (
+        <span>
+          Influence {totals.influence}
+          {item.result.maxima?.influence != null ? `/${item.result.maxima.influence}` : ''} ·
+          Advocacy {totals.advocacy}
+          {item.result.maxima?.advocacy != null ? `/${item.result.maxima.advocacy}` : ''}
+        </span>
+      )}
+      {(duplicate || item.result.flaggedForReview || action) && (
+        <div className={styles.tags}>
+          {action && <span>{action}</span>}
+          {duplicate && <span>Same name as another KTL</span>}
+          {item.result.flaggedForReview && <span>Flagged for review</span>}
+        </div>
+      )}
+    </li>
+  )
+}
+
 export function MapExplorer({
   entries,
   markets,
-  archetypes: archetypeConfig,
-  actions: actionConfig,
+  archetypes,
+  actions,
   thresholds,
   initialAction,
   initialArchetype,
   initialMarket = '',
+  ruleVersion,
 }: {
   initialAction: string
   initialArchetype: string
   initialMarket?: string
   entries: Entry[]
   markets: string[]
-  archetypes: { key: string; label: string; description: string }[]
-  actions: { key: string; label: string; description: string }[]
-  thresholds: { influence: number; advocacy: number }
+  archetypes: Definition[]
+  actions: Definition[]
+  thresholds: MapScore
+  ruleVersion?: number
 }) {
-  const labels = {
-    ...names,
-    ...Object.fromEntries(archetypeConfig.map((item) => [item.key, item.label])),
-  }
-  const actionLabels = Object.fromEntries(actionConfig.map((item) => [item.key, item.label]))
-  const actionDescriptions = Object.fromEntries(
-    actionConfig.map((item) => [item.key, item.description]),
+  const [view, setView] = useState<View>(
+    initialArchetype ? 'role' : initialAction ? 'action' : 'map',
   )
-  const [search, setSearch] = useState(''),
-    [market, setMarket] = useState(initialMarket),
-    [domain, setDomain] = useState(''),
-    [tier, setTier] = useState(''),
-    [action, setAction] = useState(initialAction),
-    [archetype, setArchetype] = useState(initialArchetype)
+  const [moreFilters, setMoreFilters] = useState(Boolean(initialAction))
+  const [search, setSearch] = useState('')
+  const [market, setMarket] = useState(initialMarket)
+  const [domain, setDomain] = useState('')
+  const [tier, setTier] = useState('')
+  const [action, setAction] = useState(initialAction)
+  const [archetype, setArchetype] = useState(initialArchetype)
+  const [selected, setSelected] = useState<string | null>(null)
+  const roleOrder = new Map<string, number>(roleKeys.map((key, index) => [key, index]))
+  const orderedArchetypes = [...archetypes].sort(
+    (a, b) => (roleOrder.get(a.key) ?? Infinity) - (roleOrder.get(b.key) ?? Infinity),
+  )
+  const actionLabel = (key: string) =>
+    actions.find((item) => item.key === key)?.label ?? pretty(key)
   const filtered = useMemo(
     () =>
-      entries.filter((item) => {
-        const query = search.trim().toLocaleLowerCase()
-        const role = item.result.archetypes?.[archetype]?.qualifies
-        return (
-          (!query || item.name.toLocaleLowerCase().includes(query)) &&
+      entries.filter(
+        (item) =>
+          (!search.trim() || item.name.toLowerCase().includes(search.trim().toLowerCase())) &&
           (!market || item.marketLabel === market) &&
-          (!domain || item.domain === domain) &&
+          (!domain || item.domain === domain || (domain !== 'both' && item.domain === 'both')) &&
           (!tier || item.tier === tier) &&
           (!action || item.result.action === action) &&
-          (!archetype || role)
-        )
-      }),
+          (!archetype || item.result.archetypes?.[archetype]?.qualifies === true),
+      ),
     [entries, search, market, domain, tier, action, archetype],
   )
-  const counts = Object.fromEntries(
-    actions.map((value) => [value, filtered.filter((item) => item.result.action === value).length]),
-  ) as Record<string, number>
+  const groups = useMemo(() => groupMapScores(filtered), [filtered])
+  const bounds = useMemo(() => mapBounds(entries, thresholds), [entries, thresholds])
+  const selectedGroup = groups.find((group) => group.key === selected)
+  const missingScores =
+    filtered.length - groups.reduce((total, group) => total + group.entries.length, 0)
+  const duplicateNames = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const entry of entries) {
+      const name = entry.name.trim().toLowerCase()
+      counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+    return counts
+  }, [entries])
+  const duplicate = (item: Entry) => (duplicateNames.get(item.name.trim().toLowerCase()) ?? 0) > 1
   const clear = () => {
     setSearch('')
     setMarket('')
@@ -76,214 +149,299 @@ export function MapExplorer({
     setTier('')
     setAction('')
     setArchetype('')
+    setSelected(null)
   }
+  const change = (setter: (value: string) => void, value: string) => {
+    setter(value)
+    setSelected(null)
+  }
+
   return (
-    <div className="ktl-stack">
-      <header className="ktl-page-heading">
-        <div>
-          <p className="ktl-eyebrow">NETWORK OVERVIEW</p>
-          <h1>KTL Map</h1>
-          <p>Explore strategic importance and qualified engagement archetypes.</p>
-        </div>
-        <span className="ktl-domain-chip">{filtered.length} profiles</span>
+    <div className={`ktl-stack ${styles.root}`}>
+      <header className={styles.heading}>
+        <p className={styles.kicker}>{market || 'All markets'}</p>
+        <h1>KTL map</h1>
+        <p>
+          Where each KTL sits on influence and advocacy, and who may suit each role. A decision aid,
+          not a label.
+        </p>
       </header>
-      <nav className="ktl-map-section-links" aria-label="Map sections">
-        <a href="#map-quadrants">Strategic quadrants ↓</a>
-        <a href="#map-archetypes">Qualified archetypes ↓</a>
-      </nav>
-      <section className="ktl-panel ktl-map-filters">
+      <section className={styles.filters} aria-label="Map filters">
         <label>
-          <span>Search by name</span>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Find a KTL"
-          />
+          <span>Domain</span>
+          <select value={domain} onChange={(e) => change(setDomain, e.target.value)}>
+            <option value="">All</option>
+            {['gain', 'skin', 'both'].map((key) => (
+              <option key={key} value={key}>
+                {key.toUpperCase()}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           <span>Market</span>
-          <select value={market} onChange={(e) => setMarket(e.target.value)}>
-            <option value="">All markets</option>
+          <select value={market} onChange={(e) => change(setMarket, e.target.value)}>
+            <option value="">All</option>
             {markets.map((name) => (
               <option key={name}>{name}</option>
             ))}
           </select>
         </label>
         <label>
-          <span>Domain</span>
-          <select value={domain} onChange={(e) => setDomain(e.target.value)}>
-            <option value="">All domains</option>
-            {['gain', 'skin', 'both'].map((v) => (
-              <option key={v} value={v}>
-                {v.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Tier</span>
-          <select value={tier} onChange={(e) => setTier(e.target.value)}>
-            <option value="">All tiers</option>
-            {['lt', 'lmt', 'ascent', 'apex', 'edge'].map((v) => (
-              <option key={v} value={v}>
-                {v.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Archetype</span>
-          <select value={archetype} onChange={(e) => setArchetype(e.target.value)}>
-            <option value="">All archetypes</option>
-            {archetypeConfig.map(({ key: v }) => (
-              <option key={v} value={v}>
-                {labels[v]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Strategic action</span>
-          <select value={action} onChange={(e) => setAction(e.target.value)}>
-            <option value="">All actions</option>
-            {actionConfig.map(({ key }) => (
+          <span>Current tier</span>
+          <select value={tier} onChange={(e) => change(setTier, e.target.value)}>
+            <option value="">All</option>
+            {['lt', 'lmt', 'ascent', 'apex', 'edge'].map((key) => (
               <option key={key} value={key}>
-                {actionLabels[key] ?? pretty(key)}
+                {key.toUpperCase()}
               </option>
             ))}
           </select>
         </label>
-        <button className="ktl-text-button" onClick={clear}>
+        <label>
+          <span>May suit role</span>
+          <select value={archetype} onChange={(e) => change(setArchetype, e.target.value)}>
+            <option value="">All</option>
+            {orderedArchetypes.map(({ key, label }) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className={styles.moreButton}
+          aria-expanded={moreFilters}
+          onClick={() => setMoreFilters(!moreFilters)}
+        >
+          {moreFilters ? 'Fewer filters' : `More filters${search || action ? ' •' : ''}`}
+        </button>
+        <button
+          type="button"
+          className={styles.clearButton}
+          onClick={clear}
+          disabled={!search && !market && !domain && !tier && !action && !archetype}
+        >
           Clear filters
         </button>
-      </section>
-      <p className="ktl-map-rule-note">
-        Quadrants use the current rule thresholds: Influence ≥ {thresholds.influence} and Advocacy ≥{' '}
-        {thresholds.advocacy}. Tier filter is provisional and excluded from the PDF MVP scope.
-      </p>
-      <div className="ktl-map-axis-label">
-        HIGH INFLUENCE <span>Strategic importance · influence × advocacy</span>
-      </div>
-      <section id="map-quadrants" className="ktl-quadrants" aria-label="Strategic importance map">
-        {actions.map((key) => {
-          const list = filtered
-            .filter((item) => item.result.action === key)
-            .sort(
-              (a, b) =>
-                (b.result.totals?.influence ?? 0) +
-                (b.result.totals?.advocacy ?? 0) -
-                ((a.result.totals?.influence ?? 0) + (a.result.totals?.advocacy ?? 0)),
-            )
-          return (
-            <article className={`ktl-quadrant quadrant-${key}`} key={key}>
-              <header>
-                <div>
-                  <h2>{actionLabels[key] ?? pretty(key)}</h2>
-                  <p>
-                    {actionDescriptions[key] ??
-                      (key === 'activate'
-                        ? 'High influence · high advocacy'
-                        : key === 'engage'
-                          ? 'High influence · lower advocacy'
-                          : key === 'develop'
-                            ? 'Lower influence · high advocacy'
-                            : 'Lower influence · lower advocacy')}
-                  </p>
-                </div>
-                <span>{counts[key]}</span>
-              </header>
-              <ul>
-                {list.length ? (
-                  list.map((item) => (
-                    <li key={item.id}>
-                      <Link href={`/ktls/${item.id}`}>
-                        {search.trim() &&
-                        item.name.toLowerCase().includes(search.trim().toLowerCase()) ? (
-                          <>
-                            {item.name.slice(
-                              0,
-                              item.name.toLowerCase().indexOf(search.trim().toLowerCase()),
-                            )}
-                            <mark>
-                              {item.name.slice(
-                                item.name.toLowerCase().indexOf(search.trim().toLowerCase()),
-                                item.name.toLowerCase().indexOf(search.trim().toLowerCase()) +
-                                  search.trim().length,
-                              )}
-                            </mark>
-                            {item.name.slice(
-                              item.name.toLowerCase().indexOf(search.trim().toLowerCase()) +
-                                search.trim().length,
-                            )}
-                          </>
-                        ) : (
-                          item.name
-                        )}
-                      </Link>
-                      <span>
-                        Influence {item.result.totals?.influence ?? 0} · Advocacy{' '}
-                        {item.result.totals?.advocacy ?? 0}
-                      </span>
-                      {item.result.flaggedForReview && <b className="ktl-flag">⚑ Review</b>}
-                    </li>
-                  ))
-                ) : (
-                  <li className="ktl-map-empty">No KTLs currently mapped</li>
-                )}
-              </ul>
-            </article>
-          )
-        })}
-      </section>
-      <div className="ktl-map-axis-label low">
-        LOW INFLUENCE <span>LOW ADVOCACY ← → HIGH ADVOCACY</span>
-      </div>
-      <section id="map-archetypes" className="ktl-panel ktl-map-archetypes">
-        <header>
-          <div>
-            <p className="ktl-eyebrow">ENGAGEMENT ARCHETYPES</p>
-            <h2>Qualified profiles</h2>
+        {moreFilters && (
+          <div className={styles.extraFilters}>
+            <label>
+              <span>Search by name</span>
+              <div className={styles.search}>
+                <Search size={16} aria-hidden="true" />
+                <input
+                  value={search}
+                  onChange={(e) => change(setSearch, e.target.value)}
+                  placeholder="Find a KTL"
+                />
+              </div>
+            </label>
+            <label>
+              <span>Strategic action</span>
+              <select value={action} onChange={(e) => change(setAction, e.target.value)}>
+                <option value="">All</option>
+                {actions.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        </header>
-        <div className="ktl-archetype-grid">
-          {archetypeConfig.map(({ key: name }) => {
+        )}
+      </section>
+      <nav className={styles.views} aria-label="Map views">
+        {views.map(({ key, label }) => (
+          <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {view === 'map' ? (
+        <div className={styles.mapLayout}>
+          <section className={styles.chartCard} aria-label="Influence by advocacy map">
+            <div className={styles.chart}>
+              <div className={styles.yTitle}>Influence ↑</div>
+              <div className={styles.plot}>
+                <div className={styles.quadrants} aria-hidden="true">
+                  {quadrants.map((key) => (
+                    <div key={key} className={styles[key]}>
+                      <div className={styles.quadrantLabel}>
+                        <h2>{actionLabel(key)}</h2>
+                        <p>{descriptions[key]}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.verticalLine} />
+                <div className={styles.horizontalLine} />
+                {groups.map((group) => {
+                  const domainSet = new Set(group.entries.map((item) => item.domain))
+                  const markerDomain = domainSet.size === 1 ? group.entries[0].domain : 'both'
+                  const isGroup = group.entries.length > 1
+                  const label = `${isGroup ? `${group.entries.length} KTLs: ` : ''}${group.entries.map((item) => item.name).join(', ')}. Influence ${group.score.influence}, advocacy ${group.score.advocacy}`
+                  return (
+                    <button
+                      type="button"
+                      key={group.key}
+                      className={`${styles.marker} ${styles[markerDomain]} ${isGroup ? styles.cluster : ''}`}
+                      style={{
+                        left: `${quadrantPosition(group.score.advocacy, thresholds.advocacy, bounds.advocacy)}%`,
+                        bottom: `${quadrantPosition(group.score.influence, thresholds.influence, bounds.influence, 15)}%`,
+                      }}
+                      aria-label={label}
+                      title={label}
+                      aria-pressed={selected === group.key}
+                      onClick={() => setSelected(selected === group.key ? null : group.key)}
+                    >
+                      {isGroup ? group.entries.length : ''}
+                    </button>
+                  )
+                })}
+                {!groups.length && (
+                  <div className={styles.emptyPlot}>No scored profiles match the filters.</div>
+                )}
+              </div>
+              <div className={styles.xTitle}>Advocacy →</div>
+            </div>
+            {missingScores > 0 && (
+              <p className={styles.note}>
+                {missingScores} profiles have no valid scores and are not plotted.
+              </p>
+            )}
+          </section>
+          <aside className={styles.sidebar}>
+            <section className={styles.selection} aria-live="polite">
+              {selectedGroup ? (
+                <>
+                  <header>
+                    <h2>
+                      {selectedGroup.entries.length === 1
+                        ? 'Selected KTL'
+                        : `${selectedGroup.entries.length} KTLs at this point`}
+                    </h2>
+                    <button
+                      type="button"
+                      className={styles.dismiss}
+                      aria-label="Clear selection"
+                      onClick={() => setSelected(null)}
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
+                  <ul>
+                    {selectedGroup.entries.map((item) => (
+                      <ProfileRow
+                        key={item.id}
+                        item={item}
+                        duplicate={duplicate(item)}
+                        showScores
+                        action={item.result.action ? actionLabel(item.result.action) : undefined}
+                      />
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <h2 className={styles.kicker}>How to read it</h2>
+                  <p>Each marker is a KTL. Select one to see who it is.</p>
+                  <div className={styles.legend}>
+                    <span>
+                      <i className={styles.gain} /> GAIN
+                    </span>
+                    <span>
+                      <i className={styles.skin} /> SKIN
+                    </span>
+                    {entries.some((entry) => entry.domain === 'both') && (
+                      <span>
+                        <i className={styles.both} /> BOTH
+                      </span>
+                    )}
+                  </div>
+                  <div className={styles.groupHelp}>
+                    <i className={styles.legendCluster}>2</i>
+                    <p>
+                      <strong>Group:</strong> several KTLs with the same scores. Select it to see
+                      who they are.
+                    </p>
+                  </div>
+                </>
+              )}
+            </section>
+            <section className={styles.summary}>
+              <h2 className={styles.kicker}>{filtered.length} KTLs</h2>
+              {listOrder.map((key) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={action === key}
+                  onClick={() => change(setAction, action === key ? '' : key)}
+                >
+                  <span className={styles[key]}>{actionLabel(key)}</span>
+                  <strong>{filtered.filter((item) => item.result.action === key).length}</strong>
+                </button>
+              ))}
+              <p className={styles.note}>
+                Cut-offs: Influence ≥ {thresholds.influence}, Advocacy ≥ {thresholds.advocacy}.
+                {ruleVersion != null ? ` Rules v${ruleVersion}.` : ''} Each half is scaled to its
+                score range; select a marker for exact scores.
+              </p>
+            </section>
+          </aside>
+        </div>
+      ) : (
+        <section
+          className={`${styles.listGrid} ${view === 'action' ? styles.actionGrid : styles.roleGrid}`}
+          aria-label={view === 'action' ? 'List by strategic importance' : 'List by role'}
+        >
+          {(view === 'action'
+            ? listOrder.map((key) => ({
+                key,
+                label: actionLabel(key),
+                description:
+                  actions.find((item) => item.key === key)?.description ?? descriptions[key],
+              }))
+            : orderedArchetypes
+          ).map(({ key, label, description }) => {
             const list = filtered
-              .filter((item) => item.result.archetypes?.[name]?.qualifies)
-              .sort(
-                (a, b) =>
-                  (b.result.archetypes[name].score ?? 0) - (a.result.archetypes[name].score ?? 0),
+              .filter((item) =>
+                view === 'action'
+                  ? item.result.action === key
+                  : item.result.archetypes?.[key]?.qualifies,
+              )
+              .sort((a, b) =>
+                view === 'action'
+                  ? (b.result.totals?.influence ?? 0) +
+                    (b.result.totals?.advocacy ?? 0) -
+                    ((a.result.totals?.influence ?? 0) + (a.result.totals?.advocacy ?? 0))
+                  : (b.result.archetypes?.[key]?.score ?? 0) -
+                    (a.result.archetypes?.[key]?.score ?? 0),
               )
             return (
-              <article className="ktl-archetype-list" key={name}>
-                <h3>
-                  {labels[name]} <span>{list.length}</span>
-                </h3>
+              <article key={key} className={styles.listCard}>
+                <header>
+                  <h2>{label}</h2>
+                  <p>
+                    {description}
+                    {view === 'role' && ` ${list.length} meet or exceed the baseline.`}
+                  </p>
+                </header>
                 {list.length ? (
                   <ul>
                     {list.map((item) => (
-                      <li key={item.id}>
-                        <Link href={`/ktls/${item.id}`}>
-                          {search.trim() &&
-                          item.name.toLowerCase().includes(search.trim().toLowerCase()) ? (
-                            <mark>{item.name}</mark>
-                          ) : (
-                            item.name
-                          )}
-                        </Link>
-                        <span>
-                          {item.tier.toUpperCase()} · {item.result.archetypes[name].score} points
-                        </span>
-                      </li>
+                      <ProfileRow key={item.id} item={item} duplicate={duplicate(item)} />
                     ))}
                   </ul>
                 ) : (
-                  <p>No KTLs currently mapped</p>
+                  <p className={styles.emptyList}>No matching KTLs</p>
                 )}
               </article>
             )
           })}
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   )
 }
