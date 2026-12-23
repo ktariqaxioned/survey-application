@@ -5,7 +5,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { redirect } from 'next/navigation'
 
-import { getCurrentUser } from '@/lib/auth/getCurrentUser'
+import { getCurrentUser } from '@/data/queries/auth'
 import { homeForRole } from '@/lib/auth/homeForRole'
 
 export default async function HomePage() {

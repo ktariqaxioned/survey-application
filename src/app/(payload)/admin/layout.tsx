@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 
-import { getCurrentUser } from '@/lib/auth/getCurrentUser'
+import { getCurrentUser } from '@/data/queries/auth'
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser()

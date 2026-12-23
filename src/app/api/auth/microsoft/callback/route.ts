@@ -1,8 +1,7 @@
+import { logMicrosoftOAuthStateMismatch } from '@/data/integrations/microsoft-logging'
 import { NextResponse } from 'next/server'
-import { getPayload } from 'payload'
-import config from '@payload-config'
 
-import { signInWithMicrosoft } from '@/lib/auth/microsoftSignIn'
+import { signInWithMicrosoft } from '@/data/mutations/microsoftSignIn'
 import {
   clearMicrosoftOAuthCookieHeader,
   microsoftOAuthCookies,
@@ -36,9 +35,7 @@ export async function GET(request: Request) {
   const returnedState = url.searchParams.get('state') ?? ''
 
   if (!expectedState || !verifier || !nonce || !safeEqual(expectedState, returnedState)) {
-    const payload = await getPayload({ config })
-    payload.logger.error({
-      msg: 'Microsoft OAuth state cookies missing or mismatched',
+    await logMicrosoftOAuthStateMismatch({
       hasState: Boolean(expectedState),
       hasVerifier: Boolean(verifier),
       hasNonce: Boolean(nonce),

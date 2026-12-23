@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 
-import { getCurrentUser, type AuthUser } from './getCurrentUser'
+import { getCurrentUser, type AuthUser } from '@/data/queries/auth'
 
 /**
  * Ensures the current request is an authenticated administrator.

@@ -12,7 +12,7 @@
 import 'dotenv/config'
 import { getPayload } from 'payload'
 
-import { bootstrapFirstAdmin } from '../src/lib/auth/bootstrap.js'
+import { bootstrapFirstAdmin } from '../src/data/mutations/bootstrap.js'
 import config from '../src/payload.config.js'
 
 const secret = process.env.BOOTSTRAP_SECRET?.trim()
