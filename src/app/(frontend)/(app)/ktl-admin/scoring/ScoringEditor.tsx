@@ -1,5 +1,12 @@
 'use client'
 
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Textarea } from '@/components/ui/textarea'
+
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { restoreScoringAction, saveScoringAction } from './actions'
@@ -141,44 +148,54 @@ export function ScoringEditor({
     })
   }
   return (
-    <div className="ktl-stack ktl-admin-scoring">
-      <header className="ktl-page-heading">
+    <div className="grid gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4 [&_h1]:my-1 [&_h1]:font-serif [&_h1]:text-4xl [&_p:last-child]:text-sm [&_p:last-child]:text-muted-foreground">
         <div>
-          <p className="ktl-eyebrow">ADMIN · KTL GOVERNANCE</p>
+          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+            ADMIN · KTL GOVERNANCE
+          </p>
           <h1>Scoring setup</h1>
           <p>
             Manage action thresholds, tier minimums, and question scoring in one versioned change.
           </p>
         </div>
-        <span className="ktl-status ktl-status-draft">
+        <Badge variant="outline" className="rounded-none">
           {rule.provisional ? 'Provisional rules' : 'Confirmed rules'}
-        </span>
+        </Badge>
       </header>
-      <nav className="ktl-admin-section-links" aria-label="Scoring workspace sections">
+      <nav
+        className="flex flex-wrap gap-2 [&>a]:rounded-md [&>a]:border [&>a]:bg-card [&>a]:px-3 [&>a]:py-2 [&>a]:text-xs [&>a]:font-medium [&>a]:hover:bg-accent"
+        aria-label="Scoring workspace sections"
+      >
         <a href="#rule-thresholds">Thresholds</a>
         <a href="#question-scoring">Question scoring</a>
         <a href="#rule-history">Version history</a>
         <a href="#save-controls">Review and save ↓</a>
       </nav>
-      <section className="ktl-panel ktl-admin-impact">
+      <Card className="grid gap-2 rounded-none border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 ring-0 [&>span]:text-xs">
         <strong>Save impact</strong>
         <p>
           This change will recalculate <b>{impactCount}</b> current, non-archived submitted KTL
           profiles. Past submissions and their saved results remain unchanged.
         </p>
         <span>Each save creates a new rule version.</span>
-      </section>
-      <section id="rule-thresholds" className="ktl-panel ktl-admin-rule-fields">
+      </Card>
+      <Card
+        id="rule-thresholds"
+        className="scroll-mt-28 gap-4 rounded-none border p-5 ring-0 [&_h2]:font-serif [&_h2]:text-xl [&_header_p:last-child]:text-sm [&_header_p:last-child]:text-muted-foreground [&_label]:grid [&_label]:gap-1.5 [&_label]:text-xs [&_label]:font-semibold [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground [&_input[type=checkbox]]:accent-primary"
+      >
         <header>
           <div>
-            <p className="ktl-eyebrow">ACTION QUADRANTS</p>
+            <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+              ACTION QUADRANTS
+            </p>
             <h2>Influence and Advocacy thresholds</h2>
           </div>
         </header>
-        <div className="ktl-form-grid">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label>
             Influence threshold{' '}
-            <input
+            <Input
               type="number"
               min="0"
               max="24"
@@ -190,7 +207,7 @@ export function ScoringEditor({
           </label>
           <label>
             Advocacy threshold{' '}
-            <input
+            <Input
               type="number"
               min="0"
               max="20"
@@ -203,7 +220,7 @@ export function ScoringEditor({
           {tiers.slice(0, 3).map((tier) => (
             <label key={tier}>
               {tier.toUpperCase()} next-stage Readiness{' '}
-              <input
+              <Input
                 type="number"
                 min="0"
                 max="76"
@@ -223,7 +240,7 @@ export function ScoringEditor({
             </label>
           ))}
         </div>
-        <label className="ktl-admin-checkbox">
+        <label className="flex! items-center gap-2">
           <input
             type="checkbox"
             checked={rule.provisional}
@@ -231,27 +248,33 @@ export function ScoringEditor({
           />{' '}
           Keep this version visibly marked provisional
         </label>
-        <label className="ktl-admin-notes">
+        <label className="grid gap-2">
           Change note{' '}
-          <textarea
+          <Textarea
+            className="min-h-20 resize-y"
             value={rule.notes}
             onChange={(event) => patchRule('notes', event.target.value)}
             placeholder="Why are these settings changing?"
           />
         </label>
-      </section>
-      <section id="question-scoring" className="ktl-panel ktl-admin-rule-fields">
+      </Card>
+      <Card
+        id="question-scoring"
+        className="scroll-mt-28 gap-4 rounded-none border p-5 ring-0 [&_h2]:font-serif [&_h2]:text-xl [&_header_p:last-child]:text-sm [&_header_p:last-child]:text-muted-foreground [&_label]:grid [&_label]:gap-1.5 [&_label]:text-xs [&_label]:font-semibold [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground [&_input[type=checkbox]]:accent-primary"
+      >
         <header>
           <div>
-            <p className="ktl-eyebrow">QUESTION SCORING</p>
+            <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+              QUESTION SCORING
+            </p>
             <h2>Mapping and tier minimums</h2>
             <p>Blank minimum means N/A. Changes below are stored with this rule version.</p>
           </div>
         </header>
-        <div className="ktl-admin-question-list">
+        <div className="grid gap-3">
           {questions.map((question) => (
-            <article key={question.questionID} className="ktl-admin-question">
-              <div className="ktl-admin-question-title">
+            <Card key={question.questionID} className="min-w-0 gap-3 rounded-md border p-3 ring-0">
+              <div className="flex flex-wrap items-center gap-2 [&>span]:text-xs [&>span]:font-bold [&>strong]:min-w-0 [&>strong]:flex-1 [&>strong]:text-sm [&>label]:flex! [&>label]:items-center [&>label]:gap-1.5">
                 <span>{question.code}</span>
                 <strong>{question.title}</strong>
                 <label>
@@ -275,10 +298,10 @@ export function ScoringEditor({
                   Required
                 </label>
               </div>
-              <div className="ktl-admin-question-controls">
+              <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-4 2xl:grid-cols-[1.1fr_1.2fr_1.3fr_auto_repeat(4,minmax(60px,0.5fr))] [&_label:has(input[type=checkbox])]:flex! [&_label:has(input[type=checkbox])]:items-center [&_label:has(input[type=checkbox])]:gap-1.5 [&_input:not([type=checkbox])]:h-9 [&_select]:h-9">
                 <label>
                   Domain
-                  <select
+                  <NativeSelect
                     value={question.domain}
                     onChange={(event) =>
                       updateQuestion(
@@ -293,11 +316,11 @@ export function ScoringEditor({
                         {value.toUpperCase()}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label>
                   Score group
-                  <select
+                  <NativeSelect
                     value={question.scoreGroup}
                     onChange={(event) =>
                       updateQuestion(
@@ -312,11 +335,11 @@ export function ScoringEditor({
                         {value[0].toUpperCase() + value.slice(1)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label>
                   Archetype
-                  <select
+                  <NativeSelect
                     value={question.archetype}
                     onChange={(event) =>
                       updateQuestion(
@@ -331,7 +354,7 @@ export function ScoringEditor({
                         {value}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label>
                   <input
@@ -346,7 +369,7 @@ export function ScoringEditor({
                 {tiers.map((tier) => (
                   <label key={tier}>
                     {tier.toUpperCase()} min
-                    <input
+                    <Input
                       type="number"
                       min="0"
                       max="4"
@@ -360,31 +383,34 @@ export function ScoringEditor({
                   </label>
                 ))}
               </div>
-            </article>
+            </Card>
           ))}
         </div>
-      </section>
-      <div id="save-controls" className="ktl-admin-savebar">
+      </Card>
+      <div
+        id="save-controls"
+        className="flex scroll-mt-28 flex-wrap items-center justify-end gap-3 border bg-card p-4 [&>p]:text-sm [&>p]:text-muted-foreground [&>p:empty]:hidden"
+      >
         <p role="status" aria-live="polite">
           {message}
         </p>
-        <button
-          className="ktl-button ktl-button-primary"
-          type="button"
-          disabled={busy}
-          onClick={save}
-        >
+        <Button size="lg" type="button" disabled={busy} onClick={save}>
           {busy ? 'Saving and recalculating…' : 'Save new rule version'}
-        </button>
+        </Button>
       </div>
-      <section id="rule-history" className="ktl-panel ktl-admin-history">
+      <Card
+        id="rule-history"
+        className="scroll-mt-28 gap-4 rounded-none border p-5 ring-0 [&_h2]:font-serif [&_h2]:text-xl"
+      >
         <header>
           <div>
-            <p className="ktl-eyebrow">IMMUTABLE HISTORY</p>
+            <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+              IMMUTABLE HISTORY
+            </p>
             <h2>Rule versions</h2>
           </div>
         </header>
-        <div className="ktl-admin-history-list">
+        <div className="divide-y [&>article]:flex [&>article]:flex-wrap [&>article]:items-center [&>article]:justify-between [&>article]:gap-3 [&>article]:py-3 [&>article>div]:grid [&>article>div]:gap-1 [&_span]:text-xs [&_span]:text-muted-foreground">
           {history.map((version) => (
             <article key={version.id}>
               <div>
@@ -398,8 +424,9 @@ export function ScoringEditor({
                 </span>
                 {version.restoredFrom && <span>Restored from v{version.restoredFrom}</span>}
               </div>
-              <button
-                className="ktl-button ktl-button-secondary"
+              <Button
+                variant="outline"
+                size="lg"
                 type="button"
                 disabled={busy || version.version === history[0]?.version}
                 onClick={() => restore(version)}
@@ -407,11 +434,11 @@ export function ScoringEditor({
                 {version.hasSnapshot
                   ? 'Restore as new version'
                   : 'Restore thresholds as new version'}
-              </button>
+              </Button>
             </article>
           ))}
         </div>
-      </section>
+      </Card>
     </div>
   )
 }

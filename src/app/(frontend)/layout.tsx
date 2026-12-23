@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 import { site } from '@/lib/site'
 import './globals.css'
-import './ktl-workspace.css'
 
 export const metadata: Metadata = {
   title: site.title,
@@ -13,7 +12,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-slate-50 text-slate-950 antialiased">{children}</body>
+      <body className="bg-background text-foreground antialiased print:bg-white print:[print-color-adjust:exact] motion-reduce:scroll-auto">
+        {children}
+      </body>
     </html>
   )
 }

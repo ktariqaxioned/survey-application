@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { hubButton, hubField, hubSelectTrigger } from './ktlUi'
+import { hubButton, hubField, hubSelectTrigger } from '@/components/ktl/variants'
 
 const CLASSIFICATIONS = [
   ['lt', 'LT / LE · Local trainer'],

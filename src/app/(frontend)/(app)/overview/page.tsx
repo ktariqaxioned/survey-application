@@ -1,4 +1,15 @@
 import Link from 'next/link'
+import { ChevronRight, Plus } from 'lucide-react'
+
+import {
+  OverviewList,
+  OverviewListItem,
+  OverviewMetricCard,
+  OverviewPanel,
+  StrategyCard,
+} from '@/components/ktl/OverviewCards'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import config from '@payload-config'
 import { getPayload, type Where } from 'payload'
 
@@ -191,109 +202,159 @@ export default async function OverviewPage({
     }),
   ].slice(0, 7)
 
+  const metrics = [
+    {
+      label: 'Active profiles',
+      count: scored.totalDocs,
+      description: 'Submitted and scored',
+      href: listHref(selected, { status: 'scored' }),
+    },
+    {
+      label: 'Ready to activate',
+      count: readyToActivate,
+      description: 'High influence and advocacy',
+      href: mapHref(selectedMarket?.name, { action: 'activate' }),
+    },
+    {
+      label: 'Reviews due',
+      count: reviews.totalDocs,
+      description: 'Profiled more than 12 months ago',
+      href: listHref(selected, { status: 'review-due' }),
+    },
+    {
+      label: 'Drafts',
+      count: drafts.totalDocs,
+      description: 'Not submitted yet',
+      href: listHref(selected, { status: 'draft' }),
+    },
+  ]
+
   return (
-    <div className="hub-overview">
-      <header className="hub-overview-head">
-        <div>
-          <p className="hub-kicker">{selectedMarket?.name ?? 'All markets'}</p>
-          <h1>Overview</h1>
-          <p>
+    <div className="grid min-w-0 gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 space-y-1.5">
+          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+            {selectedMarket?.name ?? 'All markets'}
+          </p>
+          <h1 className="font-serif text-4xl tracking-tight lg:text-[42px]">Overview</h1>
+          <p className="text-sm text-muted-foreground">
             {atHome ? 'Your market at a glance. ' : 'KTL network at a glance. '}
             Select any number to see who is behind it.
           </p>
-          {marketOptions.length > 0 && (
-            <OverviewMarketSelect markets={marketOptions} value={selected ? String(selected) : ''} />
-          )}
+          {atHome ? (
+            <p className="text-sm">
+              Showing <strong>{selectedMarket?.name}</strong>, your market.
+            </p>
+          ) : marketOptions.length > 0 ? (
+            <OverviewMarketSelect
+              markets={marketOptions}
+              value={selected ? String(selected) : ''}
+            />
+          ) : null}
         </div>
-        <div className="hub-overview-actions">
-          <Link className="hub-button hub-button-outline" href={mapHref(selectedMarket?.name)}>
+        <div className="flex flex-wrap gap-2.5">
+          <Link
+            className={cn(
+              buttonVariants({ variant: 'outline', size: 'lg' }),
+              'h-10 rounded-none px-5 text-xs font-bold tracking-wider uppercase',
+            )}
+            href={mapHref(selectedMarket?.name)}
+          >
             Explore the map
           </Link>
-          <Link className="hub-button" href="/ktls/new">
-            <span aria-hidden="true">+</span> Add a KTL
+          <Link
+            className={cn(
+              buttonVariants({ size: 'lg' }),
+              'h-10 rounded-none px-5 text-xs font-bold tracking-wider uppercase',
+            )}
+            href="/ktls/new"
+          >
+            <Plus aria-hidden="true" /> Add a KTL
           </Link>
         </div>
       </header>
 
-      <div className="hub-metrics">
-        <Link className="hub-metric" href={listHref(selected, { status: 'scored' })}>
-          <span>Active profiles</span>
-          <strong>{scored.totalDocs}</strong>
-          <p>Submitted and scored</p>
-        </Link>
-        <Link className="hub-metric" href={mapHref(selectedMarket?.name, { action: 'activate' })}>
-          <span>Ready to activate</span>
-          <strong>{readyToActivate}</strong>
-          <p>High influence and advocacy</p>
-        </Link>
-        <Link className="hub-metric" href={listHref(selected, { status: 'review-due' })}>
-          <span>Reviews due</span>
-          <strong>{reviews.totalDocs}</strong>
-          <p>Profiled more than 12 months ago</p>
-        </Link>
-        <Link className="hub-metric" href={listHref(selected, { status: 'draft' })}>
-          <span>Drafts</span>
-          <strong>{drafts.totalDocs}</strong>
-          <p>Not submitted yet</p>
-        </Link>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-5">
+        {metrics.map((metric) => (
+          <OverviewMetricCard key={metric.label} {...metric} />
+        ))}
       </div>
 
-      <div className="hub-overview-grid hub-overview-primary">
-        <section className="hub-panel" aria-labelledby="strategy-heading">
-          <header className="hub-panel-header">
-            <h2 id="strategy-heading">Strategic importance</h2>
-            <Link className="hub-text-link" href={mapHref(selectedMarket?.name)}>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <OverviewPanel
+          id="strategy-heading"
+          title="Strategic importance"
+          action={
+            <Link
+              className="text-sm underline underline-offset-4 hover:text-primary"
+              href={mapHref(selectedMarket?.name)}
+            >
               Open the map
             </Link>
-          </header>
-          <div className="hub-strategy-grid">
+          }
+        >
+          <div className="grid grid-cols-2">
             {actionKeys.map((key) => (
-              <Link
+              <StrategyCard
                 key={key}
+                action={key}
                 href={mapHref(selectedMarket?.name, { action: key })}
-                className={`hub-strategy hub-action-${key}`}
-              >
-                <h3>{actionConfig.get(key)?.label ?? labelForKey(key)}</h3>
-                <strong>{results.filter((result) => result.action === key).length}</strong>
-                <p>{actionConfig.get(key)?.description ?? strategicActions[key]}</p>
-              </Link>
+                label={actionConfig.get(key)?.label ?? labelForKey(key)}
+                count={results.filter((result) => result.action === key).length}
+                description={actionConfig.get(key)?.description ?? strategicActions[key]}
+              />
             ))}
           </div>
-          <p className="hub-muted hub-strategy-note">
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             Influence up, advocacy across. A discussion aid, not a label. Sample cut-offs until the
             rules workshop.
           </p>
-        </section>
+        </OverviewPanel>
 
-        <section className="hub-panel" aria-labelledby="attention-heading">
-          <h2 id="attention-heading" className="hub-panel-title">
-            Needs your attention
-          </h2>
+        <OverviewPanel id="attention-heading" title="Needs your attention">
           {attention.length ? (
-            <ul className="hub-panel-list">
+            <OverviewList>
               {attention.map(({ record, detail, label, reviewDue, editing, status }) => (
-                <li key={`${record.id}-${label}`}>
+                <OverviewListItem key={`${record.id}-${label}`}>
                   <div>
-                    <Link className="hub-record-link" href={profileHref(record)}>
+                    <Link className="font-semibold hover:underline" href={profileHref(record)}>
                       {record.name}
                     </Link>
-                    {detail && <p className="hub-muted">{detail}</p>}
+                    {detail && <p className="text-xs text-muted-foreground sm:text-sm">{detail}</p>}
                   </div>
-                  <KTLProfileStatus
-                    status={status}
-                    reviewDue={reviewDue}
-                    editing={editing}
-                    label={label}
-                  />
-                </li>
+                  <Link
+                    className={cn(
+                      buttonVariants({ variant: 'outline' }),
+                      'h-auto rounded-none px-2 py-2 text-xs sm:text-sm',
+                    )}
+                    href={
+                      reviewDue
+                        ? listHref(selected, { status: 'review-due' })
+                        : editing
+                          ? profileHref(record)
+                          : listHref(selected, { status: 'draft' })
+                    }
+                    aria-label={
+                      editing ? `View ${record.name}: ${label}` : `Show all KTLs: ${label}`
+                    }
+                  >
+                    <KTLProfileStatus
+                      status={status}
+                      reviewDue={reviewDue}
+                      editing={editing}
+                      label={label}
+                    />
+                    <ChevronRight aria-hidden="true" className="size-3" />
+                  </Link>
+                </OverviewListItem>
               ))}
-            </ul>
+            </OverviewList>
           ) : (
-            <p className="hub-muted">Nothing needs you right now.</p>
+            <p className="text-sm text-muted-foreground">Nothing needs you right now.</p>
           )}
           {reviews.totalDocs > reviews.docs.length && (
             <Link
-              className="hub-text-link hub-panel-more"
+              className="mt-3 mr-3 inline-block text-sm underline underline-offset-4"
               href={listHref(selected, { status: 'review-due' })}
             >
               View all reviews due
@@ -301,56 +362,48 @@ export default async function OverviewPage({
           )}
           {drafts.totalDocs > drafts.docs.length && (
             <Link
-              className="hub-text-link hub-panel-more"
+              className="mt-3 inline-block text-sm underline underline-offset-4"
               href={listHref(selected, { status: 'draft' })}
             >
               View all drafts
             </Link>
           )}
-        </section>
-      </div>
+        </OverviewPanel>
 
-      <div className="hub-overview-grid">
-        <section className="hub-panel" aria-labelledby="roles-heading">
-          <h2 id="roles-heading" className="hub-panel-title">
-            Roles KTLs may suit
-          </h2>
-          <ul className="hub-panel-list">
+        <OverviewPanel id="roles-heading" title="Roles KTLs may suit">
+          <OverviewList>
             {roleKeys.map((key) => {
               const role = roleConfig.get(key) ?? suggestedRoles[key]
               const count = results.filter((result) => result.roles.includes(key)).length
               return (
-                <li key={key}>
+                <OverviewListItem key={key}>
                   <div>
                     <p>{role.label}</p>
-                    <p className="hub-muted">{role.description}</p>
+                    <p className="text-sm text-muted-foreground">{role.description}</p>
                   </div>
                   <Link
-                    className="hub-ghost-link"
+                    className="shrink-0 text-sm underline underline-offset-4 hover:text-primary"
                     href={mapHref(selectedMarket?.name, { archetype: key })}
                     aria-label={`${count} KTLs may suit ${role.label}. Show them`}
                   >
                     {count} {count === 1 ? 'KTL' : 'KTLs'}
                   </Link>
-                </li>
+                </OverviewListItem>
               )
             })}
-          </ul>
-        </section>
+          </OverviewList>
+        </OverviewPanel>
 
-        <section className="hub-panel" aria-labelledby="recent-heading">
-          <h2 id="recent-heading" className="hub-panel-title">
-            Recently updated
-          </h2>
+        <OverviewPanel id="recent-heading" title="Recently updated">
           {recent.docs.length ? (
-            <ul className="hub-panel-list hub-recent-list">
+            <OverviewList>
               {recent.docs.map((record) => (
-                <li key={record.id}>
+                <OverviewListItem key={record.id}>
                   <div>
-                    <Link className="hub-record-link" href={profileHref(record)}>
+                    <Link className="font-semibold hover:underline" href={profileHref(record)}>
                       {record.name}
                     </Link>
-                    <p className="hub-muted">
+                    <p className="text-sm text-muted-foreground">
                       {[
                         typeof record.specialty === 'object' && record.specialty?.label,
                         record.institution,
@@ -360,16 +413,21 @@ export default async function OverviewPage({
                         .join(' · ')}
                     </p>
                   </div>
-                  <time className="hub-muted" dateTime={record.updatedAt}>
+                  <time
+                    className="shrink-0 self-start text-xs text-muted-foreground sm:text-sm"
+                    dateTime={record.updatedAt}
+                  >
                     {formatProfileDate(record.updatedAt)}
                   </time>
-                </li>
+                </OverviewListItem>
               ))}
-            </ul>
+            </OverviewList>
           ) : (
-            <p className="hub-muted">Profiles will appear here as they are updated.</p>
+            <p className="text-sm text-muted-foreground">
+              Profiles will appear here as they are updated.
+            </p>
           )}
-        </section>
+        </OverviewPanel>
       </div>
     </div>
   )

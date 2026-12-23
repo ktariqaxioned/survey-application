@@ -1,4 +1,8 @@
 import Link from 'next/link'
+import { AuthShell } from '@/components/ktl/AuthShell'
+import { Card } from '@/components/ui/card'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { redirect } from 'next/navigation'
 
 import { getCurrentUser } from '@/lib/auth/getCurrentUser'
@@ -9,35 +13,28 @@ export default async function HomePage() {
   if (user) redirect(homeForRole(user.role))
 
   return (
-    <div className="hub">
-      <a className="hub-skip" href="#home-content">
-        Skip to content
-      </a>
-      <header className="hub-masthead hub-masthead-solo">
-        <Link href="/" className="hub-brand">
-          <span>KTL Excellence Hub</span>
-          <span className="hub-brand-credit">
-            Powered by <strong>Galderma</strong>
-          </span>
-        </Link>
-      </header>
-      <main className="hub-auth-main" id="home-content">
-        <section className="hub-auth-panel">
-          <p className="hub-kicker">Welcome</p>
-          <h1>Get started</h1>
-          <p className="hub-muted">
-            Log in or create an account to access KTL profiles and market overview.
-          </p>
-          <div className="hub-auth-form">
-            <Link className="hub-button hub-auth-full" href="/register">
-              Create account
-            </Link>
-            <Link className="hub-button hub-button-outline hub-auth-full" href="/login">
-              Log in
-            </Link>
-          </div>
-        </section>
-      </main>
-    </div>
+    <AuthShell>
+      <Card className="w-full max-w-md gap-4 rounded-none border p-6 ring-0 sm:p-10">
+        <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">Welcome</p>
+        <h1 className="font-serif text-4xl">Get started</h1>
+        <p className="text-sm text-muted-foreground">
+          Log in or create an account to access KTL profiles and market overview.
+        </p>
+        <div className="grid gap-3">
+          <Link
+            className={cn(buttonVariants({ size: 'lg' }), 'h-10 rounded-none')}
+            href="/register"
+          >
+            Create account
+          </Link>
+          <Link
+            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-10 rounded-none')}
+            href="/login"
+          >
+            Log in
+          </Link>
+        </div>
+      </Card>
+    </AuthShell>
   )
 }

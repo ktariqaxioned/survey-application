@@ -19,7 +19,7 @@ export default async function MapPage({
   const user = await requireUser()
   if (!ktlUser({ user } as never))
     return (
-      <section className="ktl-panel">
+      <section className="grid gap-3 border bg-card p-6 [&>h1]:font-serif [&>h1]:text-2xl [&>p]:text-sm [&>p]:text-muted-foreground">
         <h1>Access unavailable</h1>
       </section>
     )
@@ -27,7 +27,7 @@ export default async function MapPage({
     marketIDs = await permittedMarketIDs({ user, payload } as never)
   if (marketIDs !== true && !marketIDs.length)
     return (
-      <section className="ktl-empty">
+      <section className="grid gap-3 border bg-card p-6 [&>h1]:font-serif [&>h1]:text-2xl [&>p]:text-sm [&>p]:text-muted-foreground">
         <h1>No markets assigned</h1>
         <p>Ask your administrator to assign a market or region.</p>
       </section>

@@ -90,3 +90,12 @@ Anyone can register at `/register`. The server always assigns `role: user` and i
 - `src/lib/validation` contains shared Zod schemas.
 - `src/collections` contains Payload collection definitions.
 - `scripts/bootstrap-admin.ts` creates the first administrator when none exist.
+
+### Frontend UI structure
+
+- `src/components/ui/`: shared shadcn-style UI primitives (buttons, cards, form controls, tables, badges, and alerts).
+- `src/components/ktl/`: reusable KTL-specific UI components and Tailwind variants.
+- `src/app/(frontend)/`: route-specific layouts, compositions, data fetching, and feature logic.
+- `src/app/(frontend)/globals.css`: Tailwind imports, semantic shadcn theme tokens, and A4 paged-media metadata only.
+
+Use semantic Tailwind utilities (e.g. `bg-card`, `text-muted-foreground`, `border-border`) and reusable component variants instead of adding custom CSS selectors or CSS modules. Dynamic graph coordinates and measured progress widths may use inline values when they are calculated from live data. Payload's separate admin panel uses its own built-in UI library.

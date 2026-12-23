@@ -13,7 +13,12 @@ import {
   type MapResult,
   type MapScore,
 } from './map-data'
-import styles from './map.module.css'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { cn } from '@/lib/utils'
+import { quadrantColors, markerColors, mapPanel } from './map-styles'
 
 type Entry = Pick<Ktl, 'id' | 'name' | 'domain' | 'tier' | 'institution' | 'specialty'> & {
   result: MapResult
@@ -51,7 +56,7 @@ function ProfileRow({
   const totals = mapScore(item.result)
   const specialty = typeof item.specialty === 'object' ? item.specialty.label : ''
   return (
-    <li className={styles.profile}>
+    <li className="grid gap-1 border-b py-2 last:border-b-0 [&>a]:font-semibold [&>a]:hover:underline [&>span]:text-xs [&>span]:text-muted-foreground">
       <Link href={`/ktls/${item.id}`}>{item.name}</Link>
       <span>
         {[tierLabel(item.tier, item.domain), specialty, item.institution, item.marketLabel]
@@ -67,7 +72,7 @@ function ProfileRow({
         </span>
       )}
       {(duplicate || item.result.flaggedForReview || action) && (
-        <div className={styles.tags}>
+        <div className="flex flex-wrap gap-1.5 text-xs italic">
           {action && <span>{action}</span>}
           {duplicate && <span>Same name as another KTL</span>}
           {item.result.flaggedForReview && <span>Flagged for review</span>}
@@ -157,81 +162,105 @@ export function MapExplorer({
   }
 
   return (
-    <div className={`ktl-stack ${styles.root}`}>
-      <header className={styles.heading}>
-        <p className={styles.kicker}>{market || 'All markets'}</p>
+    <div className="@container grid min-w-0 gap-5">
+      <header className="space-y-1.5 [&>h1]:font-serif [&>h1]:text-4xl [&>h1]:tracking-tight [&>p:last-child]:text-sm [&>p:last-child]:text-muted-foreground">
+        <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+          {market || 'All markets'}
+        </p>
         <h1>KTL map</h1>
         <p>
           Where each KTL sits on influence and advocacy, and who may suit each role. A decision aid,
           not a label.
         </p>
       </header>
-      <section className={styles.filters} aria-label="Map filters">
+      <section
+        className="flex flex-wrap items-end gap-3 [&_label]:grid [&_label]:min-w-0 [&_label]:flex-[1_1_130px] [&_label]:gap-1.5 [&_label]:text-xs [&_label]:font-semibold [&_select]:h-10 [&_select]:w-full [&_select]:rounded-none [&_select]:border [&_select]:border-input [&_select]:bg-card [&_select]:px-2 [&_select]:text-sm [&_select]:font-normal"
+        aria-label="Map filters"
+      >
         <label>
           <span>Domain</span>
-          <select value={domain} onChange={(e) => change(setDomain, e.target.value)}>
+          <NativeSelect
+            className="rounded-none"
+            value={domain}
+            onChange={(e) => change(setDomain, e.target.value)}
+          >
             <option value="">All</option>
             {['gain', 'skin', 'both'].map((key) => (
               <option key={key} value={key}>
                 {key.toUpperCase()}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           <span>Market</span>
-          <select value={market} onChange={(e) => change(setMarket, e.target.value)}>
+          <NativeSelect
+            className="rounded-none"
+            value={market}
+            onChange={(e) => change(setMarket, e.target.value)}
+          >
             <option value="">All</option>
             {markets.map((name) => (
               <option key={name}>{name}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           <span>Current tier</span>
-          <select value={tier} onChange={(e) => change(setTier, e.target.value)}>
+          <NativeSelect
+            className="rounded-none"
+            value={tier}
+            onChange={(e) => change(setTier, e.target.value)}
+          >
             <option value="">All</option>
             {['lt', 'lmt', 'ascent', 'apex', 'edge'].map((key) => (
               <option key={key} value={key}>
                 {key.toUpperCase()}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           <span>May suit role</span>
-          <select value={archetype} onChange={(e) => change(setArchetype, e.target.value)}>
+          <NativeSelect
+            className="rounded-none"
+            value={archetype}
+            onChange={(e) => change(setArchetype, e.target.value)}
+          >
             <option value="">All</option>
             {orderedArchetypes.map(({ key, label }) => (
               <option key={key} value={key}>
                 {label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className={styles.moreButton}
+          className="h-10 rounded-none text-xs underline underline-offset-4"
           aria-expanded={moreFilters}
           onClick={() => setMoreFilters(!moreFilters)}
         >
           {moreFilters ? 'Fewer filters' : `More filters${search || action ? ' •' : ''}`}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
-          className={styles.clearButton}
+          className="h-10 rounded-none text-xs underline underline-offset-4"
           onClick={clear}
           disabled={!search && !market && !domain && !tier && !action && !archetype}
         >
           Clear filters
-        </button>
+        </Button>
         {moreFilters && (
-          <div className={styles.extraFilters}>
+          <div className="flex basis-full flex-wrap gap-3">
             <label>
               <span>Search by name</span>
-              <div className={styles.search}>
+              <div className="relative flex items-center [&>svg]:pointer-events-none [&>svg]:absolute [&>svg]:left-2 [&>svg]:text-muted-foreground">
                 <Search size={16} aria-hidden="true" />
-                <input
+                <Input
+                  className="h-10 rounded-none pl-8"
                   value={search}
                   onChange={(e) => change(setSearch, e.target.value)}
                   placeholder="Find a KTL"
@@ -240,19 +269,26 @@ export function MapExplorer({
             </label>
             <label>
               <span>Strategic action</span>
-              <select value={action} onChange={(e) => change(setAction, e.target.value)}>
+              <NativeSelect
+                className="rounded-none"
+                value={action}
+                onChange={(e) => change(setAction, e.target.value)}
+              >
                 <option value="">All</option>
                 {actions.map(({ key, label }) => (
                   <option key={key} value={key}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
         )}
       </section>
-      <nav className={styles.views} aria-label="Map views">
+      <nav
+        className="flex flex-wrap border-b [&>button]:-mb-px [&>button]:rounded-none [&>button]:border-b-2 [&>button]:border-transparent [&>button]:px-3 [&>button]:py-3 [&>button]:text-xs [&>button]:font-semibold [&>button]:uppercase [&>button]:hover:bg-accent [&>button]:aria-pressed:border-primary"
+        aria-label="Map views"
+      >
         {views.map(({ key, label }) => (
           <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}>
             {label}
@@ -260,23 +296,38 @@ export function MapExplorer({
         ))}
       </nav>
       {view === 'map' ? (
-        <div className={styles.mapLayout}>
-          <section className={styles.chartCard} aria-label="Influence by advocacy map">
-            <div className={styles.chart}>
-              <div className={styles.yTitle}>Influence ↑</div>
-              <div className={styles.plot}>
-                <div className={styles.quadrants} aria-hidden="true">
+        <div className="grid items-start gap-5 @min-[920px]:grid-cols-[minmax(0,2.7fr)_minmax(0,1fr)]">
+          <Card
+            className="min-w-0 rounded-none border bg-card p-3 ring-0 sm:p-5"
+            role="region"
+            aria-label="Influence by advocacy map"
+          >
+            <div className="grid grid-cols-[21px_minmax(0,1fr)] grid-rows-[auto_29px] @min-[560px]:grid-cols-[42px_minmax(0,1fr)]">
+              <div className="self-center justify-self-start rotate-180 text-xs font-bold tracking-wider text-muted-foreground uppercase [writing-mode:vertical-rl]">
+                Influence ↑
+              </div>
+              <div className="relative isolate aspect-[4/3] min-h-[300px] border-b border-l border-zinc-500 bg-card @min-[560px]:min-h-[340px]">
+                <div
+                  className="absolute inset-0 grid grid-cols-2 grid-rows-2 overflow-hidden [&>div]:relative [&>div]:min-h-0 [&>div]:min-w-0 [&>div]:overflow-hidden [&>div]:border-t-[6px] [&>div]:border-[color:var(--quadrant)] [&>div:nth-child(n+3)]:border-t-0 [&>div:nth-child(n+3)]:border-b-[6px]"
+                  aria-hidden="true"
+                >
                   {quadrants.map((key) => (
-                    <div key={key} className={styles[key]}>
-                      <div className={styles.quadrantLabel}>
+                    <div key={key} className={quadrantColors[key]}>
+                      <div
+                        className={cn(
+                          'pointer-events-none absolute inset-x-2.5 top-2.5 [&>h2]:font-serif [&>h2]:text-sm [&>h2]:uppercase [&>p]:text-[10px] [&>p]:leading-snug @min-[560px]:[&>h2]:text-lg @min-[560px]:[&>p]:text-xs',
+                          (key === 'activate' || key === 'develop') && 'text-right',
+                          (key === 'monitor' || key === 'develop') && 'top-auto bottom-2.5',
+                        )}
+                      >
                         <h2>{actionLabel(key)}</h2>
                         <p>{descriptions[key]}</p>
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className={styles.verticalLine} />
-                <div className={styles.horizontalLine} />
+                <div className="pointer-events-none absolute inset-y-0 left-1/2 z-[1] border-l border-dashed border-zinc-500" />
+                <div className="pointer-events-none absolute inset-x-0 top-1/2 z-[1] border-t border-dashed border-zinc-500" />
                 {groups.map((group) => {
                   const domainSet = new Set(group.entries.map((item) => item.domain))
                   const markerDomain = domainSet.size === 1 ? group.entries[0].domain : 'both'
@@ -286,7 +337,15 @@ export function MapExplorer({
                     <button
                       type="button"
                       key={group.key}
-                      className={`${styles.marker} ${styles[markerDomain]} ${isGroup ? styles.cluster : ''}`}
+                      className={cn(
+                        'absolute z-[2] -translate-x-1/2 translate-y-1/2 cursor-pointer border-2 hover:z-[4] hover:ring-2 hover:ring-ring focus-visible:z-[4] focus-visible:ring-2 aria-pressed:z-[4] aria-pressed:ring-2 aria-pressed:ring-ring',
+                        isGroup
+                          ? 'size-7 rounded-full border-foreground bg-card text-xs font-bold'
+                          : cn(
+                              'size-[15px] border-white ring-1 ring-zinc-500',
+                              markerColors[markerDomain],
+                            ),
+                      )}
                       style={{
                         left: `${quadrantPosition(group.score.advocacy, thresholds.advocacy, bounds.advocacy)}%`,
                         bottom: `${quadrantPosition(group.score.influence, thresholds.influence, bounds.influence, 15)}%`,
@@ -301,19 +360,29 @@ export function MapExplorer({
                   )
                 })}
                 {!groups.length && (
-                  <div className={styles.emptyPlot}>No scored profiles match the filters.</div>
+                  <div className="pointer-events-none absolute inset-0 grid place-items-center p-3 text-center text-sm text-muted-foreground">
+                    No scored profiles match the filters.
+                  </div>
                 )}
               </div>
-              <div className={styles.xTitle}>Advocacy →</div>
+              <div className="col-start-2 self-center text-center text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                Advocacy →
+              </div>
             </div>
             {missingScores > 0 && (
-              <p className={styles.note}>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 {missingScores} profiles have no valid scores and are not plotted.
               </p>
             )}
-          </section>
-          <aside className={styles.sidebar}>
-            <section className={styles.selection} aria-live="polite">
+          </Card>
+          <aside className="grid min-w-0 gap-3 @min-[560px]:grid-cols-2 @min-[920px]:grid-cols-1">
+            <section
+              className={cn(
+                mapPanel,
+                '[&_header]:flex [&_header]:items-center [&_header]:justify-between [&_header]:gap-2 [&_header>h2]:font-serif [&_header>h2]:text-xl [&_p]:text-sm [&_p]:leading-relaxed',
+              )}
+              aria-live="polite"
+            >
               {selectedGroup ? (
                 <>
                   <header>
@@ -324,7 +393,7 @@ export function MapExplorer({
                     </h2>
                     <button
                       type="button"
-                      className={styles.dismiss}
+                      className="grid size-8 place-items-center rounded-none"
                       aria-label="Clear selection"
                       onClick={() => setSelected(null)}
                     >
@@ -345,23 +414,27 @@ export function MapExplorer({
                 </>
               ) : (
                 <>
-                  <h2 className={styles.kicker}>How to read it</h2>
+                  <h2 className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+                    How to read it
+                  </h2>
                   <p>Each marker is a KTL. Select one to see who it is.</p>
-                  <div className={styles.legend}>
+                  <div className="flex flex-wrap items-center gap-3 text-sm [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5 [&_i]:inline-block [&_i]:size-2.5">
                     <span>
-                      <i className={styles.gain} /> GAIN
+                      <i className={markerColors.gain} /> GAIN
                     </span>
                     <span>
-                      <i className={styles.skin} /> SKIN
+                      <i className={markerColors.skin} /> SKIN
                     </span>
                     {entries.some((entry) => entry.domain === 'both') && (
                       <span>
-                        <i className={styles.both} /> BOTH
+                        <i className={markerColors.both} /> BOTH
                       </span>
                     )}
                   </div>
-                  <div className={styles.groupHelp}>
-                    <i className={styles.legendCluster}>2</i>
+                  <div className="flex items-start gap-2.5 [&>p]:text-xs">
+                    <i className="inline-grid size-6 shrink-0 place-items-center rounded-full border-2 border-foreground text-xs font-bold not-italic">
+                      2
+                    </i>
                     <p>
                       <strong>Group:</strong> several KTLs with the same scores. Select it to see
                       who they are.
@@ -370,8 +443,15 @@ export function MapExplorer({
                 </>
               )}
             </section>
-            <section className={styles.summary}>
-              <h2 className={styles.kicker}>{filtered.length} KTLs</h2>
+            <section
+              className={cn(
+                mapPanel,
+                'gap-2 [&>button]:flex [&>button]:w-full [&>button]:items-center [&>button]:justify-between [&>button]:gap-2 [&>button]:border-b [&>button]:py-2 [&>button]:text-sm [&>button]:hover:bg-accent [&>button]:aria-pressed:font-bold [&>button>span]:bg-[var(--quadrant)] [&>button>span]:px-2 [&>button>span]:py-1 [&>button>span]:text-xs',
+              )}
+            >
+              <h2 className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+                {filtered.length} KTLs
+              </h2>
               {listOrder.map((key) => (
                 <button
                   type="button"
@@ -379,11 +459,11 @@ export function MapExplorer({
                   aria-pressed={action === key}
                   onClick={() => change(setAction, action === key ? '' : key)}
                 >
-                  <span className={styles[key]}>{actionLabel(key)}</span>
+                  <span className={quadrantColors[key]}>{actionLabel(key)}</span>
                   <strong>{filtered.filter((item) => item.result.action === key).length}</strong>
                 </button>
               ))}
-              <p className={styles.note}>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 Cut-offs: Influence ≥ {thresholds.influence}, Advocacy ≥ {thresholds.advocacy}.
                 {ruleVersion != null ? ` Rules v${ruleVersion}.` : ''} Each half is scaled to its
                 score range; select a marker for exact scores.
@@ -393,7 +473,10 @@ export function MapExplorer({
         </div>
       ) : (
         <section
-          className={`${styles.listGrid} ${view === 'action' ? styles.actionGrid : styles.roleGrid}`}
+          className={cn(
+            'grid gap-5 @min-[560px]:grid-cols-2',
+            view === 'action' ? '@min-[920px]:grid-cols-4' : '@min-[920px]:grid-cols-3',
+          )}
           aria-label={view === 'action' ? 'List by strategic importance' : 'List by role'}
         >
           {(view === 'action'
@@ -420,7 +503,10 @@ export function MapExplorer({
                     (a.result.archetypes?.[key]?.score ?? 0),
               )
             return (
-              <article key={key} className={styles.listCard}>
+              <Card
+                key={key}
+                className="min-w-0 gap-3 rounded-none border bg-card p-4 ring-0 sm:p-6 [&_header>h2]:font-serif [&_header>h2]:text-lg [&_header>h2]:uppercase [&_header>p]:mt-2 [&_header>p]:text-sm [&_header>p]:text-muted-foreground"
+              >
                 <header>
                   <h2>{label}</h2>
                   <p>
@@ -435,9 +521,9 @@ export function MapExplorer({
                     ))}
                   </ul>
                 ) : (
-                  <p className={styles.emptyList}>No matching KTLs</p>
+                  <p className="text-sm text-muted-foreground">No matching KTLs</p>
                 )}
-              </article>
+              </Card>
             )
           })}
         </section>

@@ -7,7 +7,7 @@ import { ktlUser, relationID } from '@/access/ktl'
 import { roleKeys, suggestedRoles } from '@/lib/ktl/display'
 import { ProfileQuestionnaire } from './ProfileQuestionnaire'
 import { cn } from '@/lib/utils'
-import { hubButton, hubCrumb } from '../../ktlUi'
+import { hubButton, hubCrumb } from '@/components/ktl/variants'
 
 export const metadata = { title: 'Profile questionnaire | KTL Excellence Hub' }
 export default async function KTLProfilePage({ params }: { params: Promise<{ id: string }> }) {

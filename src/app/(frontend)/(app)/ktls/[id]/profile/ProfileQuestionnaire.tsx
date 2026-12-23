@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { hubButton, hubChip, hubField, hubKicker, hubSelectTrigger } from '../../ktlUi'
+import { hubButton, hubChip, hubField, hubKicker, hubSelectTrigger } from '@/components/ktl/variants'
 
 type Answer = { question: number | KtlQuestion; level: number }
 type ProductSet = {

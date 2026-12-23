@@ -5,7 +5,7 @@ import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser, permittedMarketIDs } from '@/access/ktl'
 import { KTLDetailsForm } from '../../KTLDetailsForm'
-import { hubCrumb } from '../../ktlUi'
+import { hubCrumb } from '@/components/ktl/variants'
 
 export const metadata = { title: 'Edit KTL details | KTL Excellence Hub' }
 export default async function EditKTLPage({ params }: { params: Promise<{ id: string }> }) {

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import type { Ktl } from '@/payload-types'
 
 const icons = {
@@ -52,7 +53,13 @@ export function KTLProfileStatus({
         ? 'update'
         : status
   return (
-    <span className={`hub-status hub-status-${key}`}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 whitespace-nowrap text-xs sm:text-sm [&>svg]:size-3.5 [&>svg]:shrink-0',
+        key === 'review' && 'text-amber-800',
+        key === 'draft' && 'text-indigo-700',
+      )}
+    >
       <svg
         aria-hidden="true"
         viewBox="0 0 16 16"

@@ -1,4 +1,18 @@
 import Link from 'next/link'
+import { Card } from '@/components/ui/card'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table'
+import { DomainBadge, TierBadge, ActionBadge } from '@/components/ktl/StatusBadges'
+import { cn } from '@/lib/utils'
 
 import { KTLProfileStatus } from '@/components/KTLProfileStatus'
 import {
@@ -74,10 +88,12 @@ export function KTLList({
     sortDirection(field) === 'ascending' ? '▴' : sortDirection(field) === 'descending' ? '▾' : '↕'
 
   return (
-    <div className="hub-profiles">
-      <header className="hub-heading">
+    <div className="grid gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 [&_h1]:my-1 [&_h1]:font-serif [&_h1]:text-4xl [&_p:last-child]:text-sm [&_p:last-child]:text-muted-foreground [&_strong_a]:hover:underline">
         <div>
-          <p className="hub-kicker">{scope}</p>
+          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+            {scope}
+          </p>
           <h1>KTL profiles</h1>
           <p>
             {scopedTotal} {scopedTotal === 1 ? 'KTL' : 'KTLs'}. Open a profile to see suggested
@@ -94,15 +110,21 @@ export function KTLList({
             </strong>
           </p>
         </div>
-        <Link className="hub-button" href="/ktls/new">
+        <Link className={cn(buttonVariants({ size: 'lg' }), 'h-10 rounded-none')} href="/ktls/new">
           <span aria-hidden="true">＋</span> Add KTL
         </Link>
       </header>
 
-      <form action="/ktls" className="hub-directory-tools" key={listHref({})} role="search">
+      <form
+        action="/ktls"
+        className="grid grid-cols-[minmax(0,360px)_auto] items-start gap-2 [&>label]:col-span-full [&>label]:text-sm [&>label]:font-medium"
+        key={listHref({})}
+        role="search"
+      >
         <label htmlFor="profile-search">Search</label>
-        <div className="hub-search-field">
-          <input
+        <div className="relative [&>button]:absolute [&>button]:inset-y-0 [&>button]:right-0 [&>button]:grid [&>button]:w-10 [&>button]:place-items-center [&>button]:hover:bg-accent [&_svg]:size-4">
+          <Input
+            className="h-10 rounded-none pr-10"
             id="profile-search"
             type="search"
             name="q"
@@ -123,10 +145,15 @@ export function KTLList({
           </button>
         </div>
         <details
-          className="hub-filters"
+          className="contents open:[&::details-content]:contents [&>summary]:list-none [&>summary]:cursor-pointer [&>summary::-webkit-details-marker]:hidden"
           open={Boolean(query.market || query.domain || query.tier || query.status)}
         >
-          <summary className="hub-button hub-button-outline">
+          <summary
+            className={cn(
+              buttonVariants({ variant: 'outline', size: 'lg' }),
+              'h-10 rounded-none [&>svg]:size-4',
+            )}
+          >
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -138,41 +165,61 @@ export function KTLList({
             </svg>
             Filters
           </summary>
-          <div className="hub-filter-fields">
-            <div className="hub-filter-field">
+          <div className="col-span-full flex flex-wrap items-end gap-3 border bg-card p-4">
+            <div className="grid min-w-0 flex-[1_1_120px] gap-1.5 text-sm font-medium">
               <label htmlFor="profile-filter-market">Market</label>
-              <select id="profile-filter-market" name="market" defaultValue={query.market}>
+              <NativeSelect
+                className="rounded-none"
+                id="profile-filter-market"
+                name="market"
+                defaultValue={query.market}
+              >
                 <option value="">All markets</option>
                 {markets.map(({ id, name }) => (
                   <option key={id} value={id}>
                     {name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
-            <div className="hub-filter-field">
+            <div className="grid min-w-0 flex-[1_1_120px] gap-1.5 text-sm font-medium">
               <label htmlFor="profile-filter-domain">Domain</label>
-              <select id="profile-filter-domain" name="domain" defaultValue={query.domain}>
+              <NativeSelect
+                className="rounded-none"
+                id="profile-filter-domain"
+                name="domain"
+                defaultValue={query.domain}
+              >
                 <option value="">All domains</option>
                 <option value="gain">GAIN</option>
                 <option value="skin">SKIN</option>
                 <option value="both">Both</option>
-              </select>
+              </NativeSelect>
             </div>
-            <div className="hub-filter-field">
+            <div className="grid min-w-0 flex-[1_1_120px] gap-1.5 text-sm font-medium">
               <label htmlFor="profile-filter-tier">Tier</label>
-              <select id="profile-filter-tier" name="tier" defaultValue={query.tier}>
+              <NativeSelect
+                className="rounded-none"
+                id="profile-filter-tier"
+                name="tier"
+                defaultValue={query.tier}
+              >
                 <option value="">All tiers</option>
                 {['lt', 'lmt', 'ascent', 'apex', 'edge'].map((tier) => (
                   <option key={tier} value={tier}>
                     {tier.toUpperCase()}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
-            <div className="hub-filter-field">
+            <div className="grid min-w-0 flex-[1_1_120px] gap-1.5 text-sm font-medium">
               <label htmlFor="profile-filter-status">Status</label>
-              <select id="profile-filter-status" name="status" defaultValue={query.status}>
+              <NativeSelect
+                className="rounded-none"
+                id="profile-filter-status"
+                name="status"
+                defaultValue={query.status}
+              >
                 <option value="">All statuses</option>
                 <option value="not-started">Not started</option>
                 <option value="draft">Draft</option>
@@ -180,11 +227,16 @@ export function KTLList({
                 <option value="submitted">Submitted</option>
                 <option value="needs-update">Needs update</option>
                 <option value="review-due">Review due</option>
-              </select>
+              </NativeSelect>
             </div>
-            <div className="hub-filter-field">
+            <div className="grid min-w-0 flex-[1_1_120px] gap-1.5 text-sm font-medium">
               <label htmlFor="profile-filter-sort">Sort by</label>
-              <select id="profile-filter-sort" name="sort" defaultValue={query.sort}>
+              <NativeSelect
+                className="rounded-none"
+                id="profile-filter-sort"
+                name="sort"
+                defaultValue={query.sort}
+              >
                 <option value="name">Name A–Z</option>
                 <option value="-name">Name Z–A</option>
                 <option value="market">Market</option>
@@ -193,18 +245,18 @@ export function KTLList({
                 <option value="profileStatus">Status</option>
                 <option value="-dateOfProfiling">Recently profiled</option>
                 <option value="dateOfProfiling">Oldest profiling date</option>
-              </select>
+              </NativeSelect>
             </div>
-            <button className="hub-button" type="submit">
+            <Button size="lg" className="h-10 rounded-none" type="submit">
               Apply
-            </button>
-            <Link className="hub-text-link" href="/ktls">
+            </Button>
+            <Link className="text-sm underline underline-offset-4 hover:text-primary" href="/ktls">
               Clear filters
             </Link>
           </div>
         </details>
       </form>
-      <details className="hub-scoring-help">
+      <details className="text-sm [&>summary]:w-fit [&>summary]:cursor-pointer [&>summary]:underline [&>p]:mt-2 [&>p]:max-w-[70ch] [&>p]:text-muted-foreground">
         <summary>
           <span>How “May suit” and strategic importance are worked out</span>
         </summary>
@@ -215,39 +267,39 @@ export function KTLList({
       </details>
 
       {filtered && (
-        <p className="hub-muted hub-match-count">
+        <p className="text-sm text-muted-foreground">
           {total} matching {total === 1 ? 'profile' : 'profiles'}
         </p>
       )}
       {records.length ? (
         <div
-          className="hub-table-scroll"
+          className="overflow-x-auto border bg-card"
           role="region"
           aria-label="KTL profiles table"
           tabIndex={0}
         >
-          <table className="hub-table">
-            <thead>
-              <tr>
-                <th scope="col" aria-sort={sortDirection('name')}>
+          <Table className="min-w-[850px] [&_thead_a]:inline-flex [&_thead_a]:items-center [&_thead_a]:gap-1 [&_thead_a]:whitespace-nowrap [&_tbody_th]:w-[22%] [&_tbody_th]:font-normal [&_tbody_td:nth-child(6)]:w-[15%]">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" aria-sort={sortDirection('name')}>
                   <Link href={sortHref('name')}>
                     Name <span aria-hidden="true">{sortIcon('name')}</span>
                   </Link>
-                </th>
-                <th scope="col">Market</th>
-                <th scope="col">Domain</th>
-                <th scope="col">Tier</th>
-                <th scope="col">Strategic importance</th>
-                <th scope="col">May suit</th>
-                <th scope="col" aria-sort={sortDirection('dateOfProfiling')}>
+                </TableHead>
+                <TableHead scope="col">Market</TableHead>
+                <TableHead scope="col">Domain</TableHead>
+                <TableHead scope="col">Tier</TableHead>
+                <TableHead scope="col">Strategic importance</TableHead>
+                <TableHead scope="col">May suit</TableHead>
+                <TableHead scope="col" aria-sort={sortDirection('dateOfProfiling')}>
                   <Link href={sortHref('dateOfProfiling')}>
                     Last profiled <span aria-hidden="true">{sortIcon('dateOfProfiling')}</span>
                   </Link>
-                </th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+                <TableHead scope="col">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {records.map((record) => {
                 const { action, roles: qualifiedRoles } = profileResults(record.currentResult)
                 const roleLabels = qualifiedRoles.map(
@@ -258,70 +310,75 @@ export function KTLList({
                 const specialty =
                   typeof record.specialty === 'object' ? record.specialty?.label : undefined
                 return (
-                  <tr key={record.id}>
-                    <th scope="row">
-                      <Link className="hub-record-link" href={profileHref(record)}>
+                  <TableRow key={record.id}>
+                    <TableHead scope="row">
+                      <Link
+                        className="font-semibold text-foreground hover:underline"
+                        href={profileHref(record)}
+                      >
                         {record.name}
                       </Link>
-                      <span className="hub-muted hub-row-detail">
+                      <span className="mt-1 block text-xs text-muted-foreground">
                         {[specialty, record.institution].filter(Boolean).join(' · ')}
                       </span>
                       {duplicateNames.includes(record.name) && (
-                        <span className="hub-duplicate">
+                        <span className="mt-1 block text-xs text-muted-foreground">
                           <span aria-hidden="true">ⓘ</span> Same name as another KTL.
                         </span>
                       )}
-                    </th>
-                    <td>{market}</td>
-                    <td>
-                      <span className={`hub-chip hub-domain-${record.domain}`}>
-                        {record.domain.toUpperCase()}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="hub-chip hub-tier">{record.tier.toUpperCase()}</span>
-                    </td>
-                    <td>
+                    </TableHead>
+                    <TableCell>{market}</TableCell>
+                    <TableCell>
+                      <DomainBadge domain={record.domain} />
+                    </TableCell>
+                    <TableCell>
+                      <TierBadge tier={record.tier} />
+                    </TableCell>
+                    <TableCell>
                       {action ? (
-                        <span className={`hub-chip hub-action-chip hub-action-${action}`}>
-                          {actions[action] ?? labelForKey(action)}
-                        </span>
+                        <ActionBadge
+                          action={action}
+                          label={actions[action] ?? labelForKey(action)}
+                        />
                       ) : (
-                        <span className="hub-muted">
+                        <span className="text-sm text-muted-foreground">
                           {hasSubmission ? 'Unavailable' : 'Profile not submitted'}
                         </span>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {roleLabels.slice(0, 2).join(', ') || '—'}
                       {roleLabels.length > 2 && (
-                        <span className="hub-muted" title={roleLabels.slice(2).join(', ')}>
+                        <span
+                          className="text-sm text-muted-foreground"
+                          title={roleLabels.slice(2).join(', ')}
+                        >
                           {' '}
                           +{roleLabels.length - 2}
                         </span>
                       )}
-                    </td>
-                    <td className="hub-table-date">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {hasSubmission ? (
                         formatProfileDate(record.dateOfProfiling)
                       ) : (
-                        <span className="hub-muted">Never</span>
+                        <span className="text-sm text-muted-foreground">Never</span>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <KTLProfileStatus
                         status={record.profileStatus}
                         reviewDue={isReviewDue(record, cutoff)}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ) : (
-        <section className="hub-panel hub-directory-empty">
+        <Card className="items-start gap-2 rounded-none border p-6 ring-0 [&>h2]:font-serif [&>h2]:text-xl">
           <h2>
             {page > 1
               ? 'No profiles on this page'
@@ -329,7 +386,7 @@ export function KTLList({
                 ? 'No matching KTLs'
                 : 'No KTL profiles yet'}
           </h2>
-          <p className="hub-muted">
+          <p className="text-sm text-muted-foreground">
             {page > 1
               ? 'Return to the first page to see available profiles.'
               : filtered
@@ -337,30 +394,51 @@ export function KTLList({
                 : 'Add a KTL to start building your profile directory.'}
           </p>
           {page > 1 ? (
-            <Link className="hub-button hub-button-outline" href={listHref({})}>
+            <Link
+              className={cn(
+                buttonVariants({ variant: 'outline', size: 'lg' }),
+                'h-10 rounded-none [&>svg]:size-4',
+              )}
+              href={listHref({})}
+            >
               First page
             </Link>
           ) : filtered ? (
-            <Link className="hub-button hub-button-outline" href="/ktls">
+            <Link
+              className={cn(
+                buttonVariants({ variant: 'outline', size: 'lg' }),
+                'h-10 rounded-none [&>svg]:size-4',
+              )}
+              href="/ktls"
+            >
               Clear filters
             </Link>
           ) : (
-            <Link className="hub-button" href="/ktls/new">
+            <Link
+              className={cn(buttonVariants({ size: 'lg' }), 'h-10 rounded-none')}
+              href="/ktls/new"
+            >
               Add KTL
             </Link>
           )}
-        </section>
+        </Card>
       )}
 
       {pages > 1 && page <= pages && (
-        <nav className="hub-pagination" aria-label="KTL profile pages">
+        <nav
+          className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground [&>div]:flex [&>div]:gap-2"
+          aria-label="KTL profile pages"
+        >
           <span>
             Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
           </span>
           <div>
             {page > 1 && (
               <Link
-                className="hub-button hub-button-outline"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'lg' }),
+                  'h-10 rounded-none [&>svg]:size-4',
+                )}
                 href={listHref({ page: String(page - 1) })}
               >
                 Previous
@@ -368,7 +446,10 @@ export function KTLList({
             )}
             {page < pages && (
               <Link
-                className="hub-button hub-button-outline"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'lg' }),
+                  'h-10 rounded-none [&>svg]:size-4',
+                )}
                 href={listHref({ page: String(page + 1) })}
               >
                 Next
