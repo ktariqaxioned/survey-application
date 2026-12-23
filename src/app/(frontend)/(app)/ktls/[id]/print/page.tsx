@@ -1,7 +1,7 @@
+import { getPrintSubmission, getPrintReferenceData } from '@/data/queries/print'
+import { getKTLByID } from '@/data/queries/ktl-details'
 import Link from 'next/link'
-import config from '@payload-config'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser } from '@/access/ktl'
 import { PrintControls } from './PrintControls'
@@ -35,10 +35,9 @@ export default async function KTLPrintPage({ params }: { params: Promise<{ id: s
     )
   const id = Number((await params).id)
   if (!Number.isSafeInteger(id) || id < 1) notFound()
-  const payload = await getPayload({ config })
   let ktl
   try {
-    ktl = await payload.findByID({ collection: 'ktls', id, user, overrideAccess: false, depth: 2 })
+    ktl = await getKTLByID(user, id, 2)
   } catch {
     notFound()
   }
@@ -46,15 +45,7 @@ export default async function KTLPrintPage({ params }: { params: Promise<{ id: s
     ktl.currentResult && typeof ktl.currentResult === 'object' && !Array.isArray(ktl.currentResult)
       ? (ktl.currentResult as Record<string, any>)
       : {}
-  const submissions = await payload.find({
-    collection: 'ktl-submissions',
-    where: { ktl: { equals: id } },
-    user,
-    overrideAccess: false,
-    depth: 1,
-    limit: 1,
-    sort: '-submittedAt',
-  })
+  const submissions = await getPrintSubmission(user, id)
   const submission = submissions.docs[0]
   if (!submission)
     return (
@@ -69,24 +60,7 @@ export default async function KTLPrintPage({ params }: { params: Promise<{ id: s
     ['Galderma Cx', submission.cxProducts],
     ['Galderma Rx', submission.rxProducts],
   ]
-  const [archetypeDocs, actionDocs] = await Promise.all([
-    payload.find({
-      collection: 'ktl-archetypes',
-      where: { active: { equals: true } },
-      pagination: false,
-      depth: 0,
-      user,
-      overrideAccess: false,
-    }),
-    payload.find({
-      collection: 'ktl-actions',
-      where: { active: { equals: true } },
-      pagination: false,
-      depth: 0,
-      user,
-      overrideAccess: false,
-    }),
-  ])
+  const { archetypeDocs, actionDocs } = await getPrintReferenceData(user)
   const archetypeLabels = {
       ...labels,
       ...Object.fromEntries(archetypeDocs.docs.map((item) => [item.key, item.label])),

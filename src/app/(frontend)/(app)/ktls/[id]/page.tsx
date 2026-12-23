@@ -1,12 +1,13 @@
+import { getProfileData } from '@/data/queries/profile'
+import { getScoringRuleVersion } from '@/data/queries/scoring'
+import { getKTLByID } from '@/data/queries/ktl-details'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { ActionBadge, DomainBadge, TierBadge } from '@/components/ktl/StatusBadges'
 import { ProfileCard, FitBadge, quadrantTileColors } from '@/components/ktl/ProfileUi'
 import { cn } from '@/lib/utils'
-import config from '@payload-config'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser, relationID } from '@/access/ktl'
 
@@ -43,67 +44,13 @@ export default async function KTLOverviewPage({ params }: { params: Promise<{ id
   const { id: rawID } = await params
   const id = Number(rawID)
   if (!Number.isSafeInteger(id) || id < 1) notFound()
-  const payload = await getPayload({ config })
   let ktl
   try {
-    ktl = await payload.findByID({ collection: 'ktls', id, user, overrideAccess: false, depth: 2 })
+    ktl = await getKTLByID(user, id, 2)
   } catch {
     notFound()
   }
-  const [drafts, submissions, questions, activities, archetypeDocs, actionDocs] = await Promise.all(
-    [
-      payload.find({
-        collection: 'ktl-profile-drafts',
-        where: { ktl: { equals: id } },
-        user,
-        overrideAccess: false,
-        depth: 1,
-        limit: 1,
-      }),
-      payload.find({
-        collection: 'ktl-submissions',
-        where: { ktl: { equals: id } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        limit: 1,
-        sort: '-submittedAt',
-      }),
-      payload.find({
-        collection: 'ktl-questions',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        pagination: false,
-        sort: 'order',
-      }),
-      payload.find({
-        collection: 'ktl-activities',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        pagination: false,
-      }),
-      payload.find({
-        collection: 'ktl-archetypes',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        pagination: false,
-      }),
-      payload.find({
-        collection: 'ktl-actions',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        pagination: false,
-      }),
-    ],
-  )
+  const { drafts, submissions, questions, activities, archetypeDocs, actionDocs } = await getProfileData(user, id)
   const draft = drafts.docs[0],
     submission = submissions.docs[0]
   const archetypeLabels = {
@@ -121,15 +68,7 @@ export default async function KTLOverviewPage({ params }: { params: Promise<{ id
   const fallbackRule =
     result.thresholds || !submission
       ? undefined
-      : (
-          await payload.find({
-            collection: 'ktl-scoring-rules',
-            where: { version: { equals: result.ruleVersion ?? submission?.ruleVersion } },
-            limit: 1,
-            depth: 0,
-            overrideAccess: true,
-          })
-        ).docs[0]
+      : await getScoringRuleVersion(result.ruleVersion ?? submission?.ruleVersion)
   const actionThresholds = result.thresholds ?? {
     influence: fallbackRule?.influenceThreshold,
     advocacy: fallbackRule?.advocacyThreshold,

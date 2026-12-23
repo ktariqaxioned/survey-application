@@ -1,7 +1,7 @@
+import { getQuestionnaireData } from '@/data/queries/questionnaire'
+import { getKTLByID } from '@/data/queries/ktl-details'
 import Link from 'next/link'
-import config from '@payload-config'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser, relationID } from '@/access/ktl'
 import { roleKeys, suggestedRoles } from '@/lib/ktl/display'
@@ -24,89 +24,13 @@ export default async function KTLProfilePage({ params }: { params: Promise<{ id:
   const { id: rawID } = await params
   const id = Number(rawID)
   if (!Number.isSafeInteger(id) || id < 1) notFound()
-  const payload = await getPayload({ config })
   let ktl
   try {
-    ktl = await payload.findByID({ collection: 'ktls', id, user, overrideAccess: false, depth: 1 })
+    ktl = await getKTLByID(user, id, 1)
   } catch {
     notFound()
   }
-  const [
-    questionResults,
-    scoringQuestions,
-    draftResults,
-    latestSubmissionResults,
-    products,
-    rules,
-    archetypes,
-    actions,
-  ] = await Promise.all([
-      payload.find({
-        collection: 'ktl-questions',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        pagination: false,
-        sort: 'order',
-      }),
-      payload.find({
-        collection: 'ktl-questions',
-        where: { active: { equals: true } },
-        overrideAccess: true,
-        depth: 0,
-        pagination: false,
-        sort: 'order',
-      }),
-      payload.find({
-        collection: 'ktl-profile-drafts',
-        where: { ktl: { equals: id } },
-        user,
-        overrideAccess: false,
-        depth: 1,
-        limit: 1,
-      }),
-      payload.find({
-        collection: 'ktl-submissions',
-        where: { ktl: { equals: id } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        limit: 1,
-        sort: '-submittedAt',
-      }),
-      payload.find({
-        collection: 'ktl-reference-lists',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        limit: 500,
-      }),
-      payload.find({
-        collection: 'ktl-scoring-rules',
-        sort: '-version',
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-      }),
-      payload.find({
-        collection: 'ktl-archetypes',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        pagination: false,
-      }),
-      payload.find({
-        collection: 'ktl-actions',
-        where: { active: { equals: true } },
-        user,
-        overrideAccess: false,
-        depth: 0,
-        pagination: false,
-      }),
-    ])
+  const { questionResults, scoringQuestions, draftResults, latestSubmissionResults, products, rules, archetypes, actions } = await getQuestionnaireData(user, id)
   const roles = Object.fromEntries(
     roleKeys.map((key) => {
       const item = archetypes.docs.find((archetype) => archetype.key === key)

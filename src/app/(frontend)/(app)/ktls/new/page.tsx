@@ -1,8 +1,7 @@
+import { getKTLFormOptions } from '@/data/queries/ktl-details'
 import Link from 'next/link'
-import config from '@payload-config'
-import { getPayload } from 'payload'
 import { requireUser } from '@/lib/auth/requireUser'
-import { ktlUser, permittedMarketIDs } from '@/access/ktl'
+import { ktlUser } from '@/access/ktl'
 import { KTLDetailsForm } from '../KTLDetailsForm'
 import { hubCrumb } from '@/components/ktl/variants'
 
@@ -19,34 +18,7 @@ export default async function NewKTLPage() {
         </Link>
       </section>
     )
-  const payload = await getPayload({ config })
-  const allowed = await permittedMarketIDs({ user, payload } as never)
-  const [markets, specialties, questions] = await Promise.all([
-    payload.find({
-      collection: 'ktl-markets',
-      where: { active: { equals: true } },
-      user,
-      overrideAccess: false,
-      depth: 0,
-      limit: 500,
-      sort: 'name',
-    }),
-    payload.find({
-      collection: 'ktl-reference-lists',
-      where: { and: [{ kind: { equals: 'specialty' } }, { active: { equals: true } }] },
-      user,
-      overrideAccess: false,
-      depth: 0,
-      limit: 100,
-      sort: 'label',
-    }),
-    payload.count({
-      collection: 'ktl-questions',
-      where: { active: { equals: true } },
-      user,
-      overrideAccess: false,
-    }),
-  ])
+  const { allowed, markets, specialties, questions } = await getKTLFormOptions(user, true)
   if (allowed !== true && !allowed.length)
     return (
       <section className="border border-[#d6d6d6] bg-white p-6">

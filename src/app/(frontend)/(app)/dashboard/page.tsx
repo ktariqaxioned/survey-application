@@ -1,6 +1,5 @@
+import { getLatestSubmittedKTL } from '@/data/queries/dashboard'
 import { redirect } from 'next/navigation'
-import config from '@payload-config'
-import { getPayload } from 'payload'
 
 import { requireUser } from '@/lib/auth/requireUser'
 import { ktlUser } from '@/access/ktl'
@@ -10,7 +9,6 @@ export const metadata = { title: 'Dashboard | KTL Excellence Hub' }
 
 export default async function Dashboard() {
   const user = await requireUser()
-  const payload = await getPayload({ config })
   const hasKTLAccess = ktlUser({ user } as never)
   if (!hasKTLAccess) {
     return (
@@ -25,23 +23,10 @@ export default async function Dashboard() {
     )
   }
 
-  const latestSubmitted = await payload.find({
-    collection: 'ktls',
-    where: {
-      and: [
-        { archived: { equals: false } },
-        { currentSubmission: { exists: true } },
-        { profileStatus: { in: ['submitted', 'needs-update'] } },
-      ],
-    },
-    user,
-    overrideAccess: false,
-    limit: 1,
-    sort: '-updatedAt',
-  })
+  const latestSubmitted = await getLatestSubmittedKTL(user)
 
-  if (latestSubmitted.docs[0]) {
-    redirect(`/ktls/${latestSubmitted.docs[0].id}`)
+  if (latestSubmitted) {
+    redirect(`/ktls/${latestSubmitted.id}`)
   }
 
   return (
