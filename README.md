@@ -29,6 +29,38 @@ docker compose up
 
 Compose waits for Postgres to be healthy before starting the app and uses the `postgres` service hostname for the app's database connection. The `pgdata` volume persists the database across container restarts.
 
+## Application architecture
+
+The frontend uses Next.js App Router, shadcn/ui, and Tailwind CSS. Payload CMS owns collection schemas, access control, validation, hooks, and its generated REST/GraphQL APIs.
+
+```text
+src/
+  app/
+    (frontend)/           # Pages, layouts, and thin Server Actions
+    (payload)/            # Payload admin and generated API routes
+    api/auth/             # Custom OAuth HTTP entry points
+  components/             # UI components; no database access
+  data/
+    payload.ts            # Server-only Payload Local API client
+    queries/              # Read operations by feature
+    mutations/            # Write operations and authenticated workflows
+    integrations/         # External services (Microsoft token exchange)
+  access/                 # Payload authorization policies
+  collections/            # Payload schemas and lifecycle hooks
+  lib/                    # Domain logic, helpers, and validation
+  payload.config.ts
+```
+
+- Server Components call feature-specific functions in `data/queries` rather than fetch the app's own HTTP endpoints.
+- Client components submit mutations through the existing Server Actions; these are thin entry points delegating to `data/mutations`.
+- Each user-facing Local API operation passes the authenticated `user` and `overrideAccess: false`. Explicit privileged operations are limited to trusted internal configuration, verified administrator workflows, and authentication.
+- Payload collection hooks and access functions continue to use `req.payload` and forward `req` as appropriate, preserving the request's transaction and context.
+- External HTTP calls belong in `data/integrations`. Keep HTTP request/response handling in route handlers, not in UI components.
+- Do not import the server data layer from client components. Return only the data the consuming UI needs and preserve authentication/authorization for every Server Action.
+- The first-admin CLI injects its own Payload client; it does not import Next.js-specific server modules.
+
+References: [Payload Local API](https://payloadcms.com/docs/local-api/overview), [Payload access control](https://payloadcms.com/docs/access-control/overview), and [Next.js data security](https://nextjs.org/docs/app/guides/data-security).
+
 ## Authentication
 
 This app uses Payload authentication with two roles: `admin` and `user`. Public registration always creates `user` accounts. Administrator accounts are created only through the bootstrap command (first admin) or by an existing admin.
