@@ -62,16 +62,20 @@ export async function scoreKTL(
   ])
   const rule = ruleDocs.docs[0]
   if (!rule) throw new APIError('Scoring rules are not configured.', 400)
-  const scoringSnapshot = Array.isArray(rule.questionScoring) ? rule.questionScoring as Record<string, any>[] : []
+  const scoringSnapshot = Array.isArray(rule.questionScoring)
+    ? (rule.questionScoring as Record<string, any>[])
+    : []
   const scoringByID = new Map(scoringSnapshot.map((item) => [Number(item.questionID), item]))
-  const questions = (questionDocs.docs as Question[]).map((question) => {
-    const scoring = scoringByID.get(question.id)
-    return scoring ? { ...question, ...scoring, id: question.id } as Question : question
-  }).filter(
-    (q) =>
-      q.active !== false &&
-      (q.domain === 'both' || q.domain === ktl.domain || ktl.domain === 'both'),
-  )
+  const questions = (questionDocs.docs as Question[])
+    .map((question) => {
+      const scoring = scoringByID.get(question.id)
+      return scoring ? ({ ...question, ...scoring, id: question.id } as Question) : question
+    })
+    .filter(
+      (q) =>
+        q.active !== false &&
+        (q.domain === 'both' || q.domain === ktl.domain || ktl.domain === 'both'),
+    )
   const selected = new Map<number, number>()
   for (const answer of answers) {
     const id = relationID(answer.question)
@@ -122,7 +126,15 @@ export async function scoreKTL(
     archetype: string
   }[] = []
   const archetypeNames = ['trainer', 'research', 'digital', 'strategy', 'marketing', 'business']
-  for (const name of archetypeNames) archetypes[name] = { score: 0, maximum: 0, baseline: 0, nextBaseline: null, result: 'not-assessed', qualifies: false }
+  for (const name of archetypeNames)
+    archetypes[name] = {
+      score: 0,
+      maximum: 0,
+      baseline: 0,
+      nextBaseline: null,
+      result: 'not-assessed',
+      qualifies: false,
+    }
   let failed = false
   const tier = tiers[ktl.tier as Tier]
   if (!tier) throw new APIError('Invalid KTL tier.', 400)
@@ -138,7 +150,12 @@ export async function scoreKTL(
       minimums[q.scoreGroup] += min
       if (points < min) {
         failed = true
-        unmetMinimums.push({ name: q.code, score: points, minimum: min, reason: 'Question minimum not met' })
+        unmetMinimums.push({
+          name: q.code,
+          score: points,
+          minimum: min,
+          reason: 'Question minimum not met',
+        })
       }
     }
     const bucket = archetypes[q.archetype] ?? {
@@ -170,9 +187,21 @@ export async function scoreKTL(
   if (Object.entries(minimums).some(([key, value]) => totals[key as keyof typeof totals] < value))
     failed = true
   for (const key of ['influence', 'advocacy', 'readiness'] as const) {
-    if (totals[key] < minimums[key]) unmetMinimums.push({ name: `${key[0].toUpperCase()}${key.slice(1)} total`, score: totals[key], minimum: minimums[key], reason: 'Combined applicable question minimums not met' })
+    if (totals[key] < minimums[key])
+      unmetMinimums.push({
+        name: `${key[0].toUpperCase()}${key.slice(1)} total`,
+        score: totals[key],
+        minimum: minimums[key],
+        reason: 'Combined applicable question minimums not met',
+      })
   }
-  if (totals.combined < minimums.combined) unmetMinimums.push({ name: 'Combined total', score: totals.combined, minimum: minimums.combined, reason: 'Influence and Advocacy minimums combined' })
+  if (totals.combined < minimums.combined)
+    unmetMinimums.push({
+      name: 'Combined total',
+      score: totals.combined,
+      minimum: minimums.combined,
+      reason: 'Influence and Advocacy minimums combined',
+    })
   for (const [name, bucket] of Object.entries(archetypes)) {
     if (!bucket.maximum || (tier === 'lt' && name === 'business')) {
       bucket.result = 'not-assessed'
@@ -190,7 +219,11 @@ export async function scoreKTL(
   const improve = breakdown.filter((item) => item.minimum !== null && item.points < item.minimum)
   const strengthen = breakdown.filter((item) => {
     const upperTier = next[ktl.tier as Tier]
-    const minimum = upperTier ? questions.find((question) => question.id === item.questionID)?.minimums?.[upperTier] : ktl.tier === 'edge' ? 4 : null
+    const minimum = upperTier
+      ? questions.find((question) => question.id === item.questionID)?.minimums?.[upperTier]
+      : ktl.tier === 'edge'
+        ? 4
+        : null
     return minimum !== null && minimum !== undefined && item.points >= minimum
   })
   const highInfluence = totals.influence >= rule.influenceThreshold
@@ -208,10 +241,29 @@ export async function scoreKTL(
     : nextStage != null && totals.readiness >= nextStage
       ? 'exceeds'
       : 'meets'
-  const activityDocs = await req.payload.find({ collection: 'ktl-activities', where: { active: { equals: true } }, pagination: false, depth: 0, overrideAccess: true, req })
-  const qualifying = Object.entries(archetypes).filter(([, value]) => value.qualifies).map(([name]) => name)
+  const activityDocs = await req.payload.find({
+    collection: 'ktl-activities',
+    where: { active: { equals: true } },
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const qualifying = Object.entries(archetypes)
+    .filter(([, value]) => value.qualifies)
+    .map(([name]) => name)
   const domainList = ktl.domain === 'both' ? ['gain', 'skin'] : [ktl.domain]
-  const suggestedActivities = activityDocs.docs.filter((activity) => qualifying.includes(activity.archetype) && (activity.domain === 'both' || domainList.includes(activity.domain))).map((activity) => ({ name: activity.name, archetype: activity.archetype, domain: activity.domain }))
+  const suggestedActivities = activityDocs.docs
+    .filter(
+      (activity) =>
+        qualifying.includes(activity.archetype) &&
+        (activity.domain === 'both' || domainList.includes(activity.domain)),
+    )
+    .map((activity) => ({
+      name: activity.name,
+      archetype: activity.archetype,
+      domain: activity.domain,
+    }))
   return {
     ruleVersion: rule.version,
     scoredAt: new Date().toISOString(),
@@ -219,7 +271,11 @@ export async function scoreKTL(
     maxima,
     minimums,
     unmetMinimums,
-    thresholds: { influence: rule.influenceThreshold, advocacy: rule.advocacyThreshold, readinessNextStage: nextStage ?? null },
+    thresholds: {
+      influence: rule.influenceThreshold,
+      advocacy: rule.advocacyThreshold,
+      readinessNextStage: nextStage ?? null,
+    },
     action,
     levelFit,
     archetypes,
