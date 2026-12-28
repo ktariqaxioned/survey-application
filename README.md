@@ -1,5 +1,7 @@
 # KTL Excellence Hub
 
+See the [project setup and folder structure guide](docs/project-setup.md) for the folder map, development commands and implementation plan.
+
 ## Local development
 
 Set up `.env` once after cloning the repository.
